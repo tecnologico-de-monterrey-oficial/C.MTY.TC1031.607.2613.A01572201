@@ -8,10 +8,6 @@
 
 using json = nlohmann::json;
 
-struct Registro {
-    string ip;
-};
-
 string monthValues(string month) {
     // creamos un mapa con los valores de los meses y su valor en número
     // para convertir el mes a número
@@ -135,10 +131,11 @@ int main() {
                 sortLogs1.clear();
                 // creamos una copia temporal del maxHeapLogs para no perder los datos
                 Heap<Log, less<Log>> tempMax = maxHeapLogs;
+                int heapHeight = tempMax.height();
                 // reiniciamos el contador de comparaciones del heap temporal
                 tempMax.resetComparisons();
 
-                // iniciamos el tiempo antes de generar el archivo de salida
+                // iniciamos el tiempo
                 startTime = chrono::high_resolution_clock::now();
 
                 // extraemos los logs del maxHeapLogs y los guardamos en sortLogs1
@@ -146,7 +143,7 @@ int main() {
                     sortLogs1.push_back(tempMax.pop());
                 }
 
-                // detenemos el tiempo después de generar el archivo de salida
+                // detenemos el tiempo
                 endTime = chrono::high_resolution_clock::now();
 
                 // calculamos la diferencia y actualizamos la bandera de ordenamiento
@@ -154,10 +151,9 @@ int main() {
 
                 // pedimos al usuario que haga una predicción sobre el crecimiento del número de comparaciones
                 cout << "\n¿Como crecera el numero de comparaciones si el archivo tuviera el doble de registros (≈ igual, ≈ el doble, ≈ un poco más del doble, ≈ cuatro veces)?" << endl;
-                cin.ignore(); // Ignoramos el salto de línea pendiente en el buffer
                 getline(cin, prediction); // Usamos getline para capturar la predicción completa, incluyendo espacios
 
-                string predictionAnswer;
+                string predictionAnswer = "un poco mas del doble"; // Respuesta correcta para la predicción
 
                 // generamos el archivo de salida con los logs ordenados de mayor a menor
                if (!sortLogs1.empty()) {
@@ -168,7 +164,7 @@ int main() {
                 sortMaxHeap = true;
 
                 cout << "\n--- RESULTADOS ---" << endl;
-                cout << "Altura del heap: " << tempMax.height() << endl;
+                cout << "Altura del heap: " << heapHeight << endl;
                 cout << "Tiempo: " << duration << " milisegundos" << endl;
                 cout << "Numero de comparaciones: " << tempMax.getComparisons() << endl;
 
@@ -184,10 +180,11 @@ int main() {
                 sortLogs2.clear();
                 // creamos una copia temporal del minHeapLogs para no perder los datos
                 Heap<Log, greater<Log>> tempMin = minHeapLogs;
+                int heapHeight = tempMin.height();
                 // reiniciamos el contador de comparaciones del heap temporal
                 tempMin.resetComparisons();
 
-                // iniciamos el tiempo antes de generar el archivo de salida
+                // iniciamos el tiempo
                 startTime = chrono::high_resolution_clock::now();
 
                 // extraemos los logs del minHeapLogs y los guardamos en sortLogs2
@@ -195,7 +192,7 @@ int main() {
                     sortLogs2.push_back(tempMin.pop());
                 }
 
-                 // detenemos el tiempo después de generar el archivo de salida
+                 // detenemos el tiempo
                 endTime = chrono::high_resolution_clock::now();
 
                 // calculamos la diferencia y actualizamos la bandera de ordenamiento
@@ -203,10 +200,9 @@ int main() {
 
                 // pedimos al usuario que haga una predicción sobre el crecimiento del número de comparaciones
                 cout << "\n¿Como crecera el numero de comparaciones si el archivo tuviera el doble de registros (≈ igual, ≈ el doble, ≈ un poco más del doble, ≈ cuatro veces)?" << endl;
-                cin.ignore(); // Ignoramos el salto de línea pendiente en el buffer
                 getline(cin, prediction); // Usamos getline para capturar la predicción completa, incluyendo espacios
 
-                string predictionAnswer;
+                string predictionAnswer = "un poco mas del doble"; // Respuesta correcta para la predicción
 
                 // generamos el archivo de salida con los logs ordenados de menor a mayor
                if (!sortLogs2.empty()) {
@@ -217,7 +213,7 @@ int main() {
 
                 // preparamos e imprimimos la información detallada de la corrida
                 cout << "\n--- RESULTADOS ---" << endl;
-                cout << "Altura del heap: " << tempMin.height() << endl;
+                cout << "Altura del heap: " << heapHeight << endl;
                 cout << "Tiempo: " << duration << " milisegundos" << endl;
                 cout << "Numero de comparaciones: " << tempMin.getComparisons() << endl;
 
@@ -266,7 +262,6 @@ int main() {
 
             case 4: {
                 cout << "Ingrese la IP a buscar en el BST: ";
-                cin.ignore(); // Ignoramos el salto de línea pendiente en el buffer
                 getline(cin, ipSearch);
 
                 // arreglamos la IP ingresada por el usuario para que coincida con el formato de las claves en el BST
