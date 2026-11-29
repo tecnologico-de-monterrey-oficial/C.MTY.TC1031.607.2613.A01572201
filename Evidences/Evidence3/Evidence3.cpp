@@ -8,6 +8,10 @@
 
 using json = nlohmann::json;
 
+struct Registro {
+    string ip;
+};
+
 string monthValues(string month) {
     // creamos un mapa con los valores de los meses y su valor en número
     // para convertir el mes a número
@@ -107,6 +111,10 @@ int main() {
     int option = -1;
     bool sortMaxHeap = false;
     string ipSearch;
+    string prediction;
+    auto startTime = chrono::high_resolution_clock::now();
+    auto endTime = chrono::high_resolution_clock::now();
+    auto duration = chrono::duration_cast<chrono::milliseconds>(endTime - startTime).count();
 
     // mapa para contar las ocurrencias de cada IP
     map<string, int> ipMap;
@@ -120,17 +128,36 @@ int main() {
         cout << "4. Búsqueda por IP con BST." << endl;
         cout << "5. Salir." << endl;
         cin >> option;
+        cin.ignore(); // Ignoramos el salto de línea pendiente en el buffer
 
         switch (option) {
             case 1: {
                 sortLogs1.clear();
                 // creamos una copia temporal del maxHeapLogs para no perder los datos
                 Heap<Log, less<Log>> tempMax = maxHeapLogs;
+                // reiniciamos el contador de comparaciones del heap temporal
+                tempMax.resetComparisons();
+
+                // iniciamos el tiempo antes de generar el archivo de salida
+                startTime = chrono::high_resolution_clock::now();
 
                 // extraemos los logs del maxHeapLogs y los guardamos en sortLogs1
                 while (!tempMax.empty()) {
                     sortLogs1.push_back(tempMax.pop());
                 }
+
+                // detenemos el tiempo después de generar el archivo de salida
+                endTime = chrono::high_resolution_clock::now();
+
+                // calculamos la diferencia y actualizamos la bandera de ordenamiento
+                duration = chrono::duration_cast<chrono::milliseconds>(endTime - startTime).count();
+
+                // pedimos al usuario que haga una predicción sobre el crecimiento del número de comparaciones
+                cout << "\n¿Como crecera el numero de comparaciones si el archivo tuviera el doble de registros (≈ igual, ≈ el doble, ≈ un poco más del doble, ≈ cuatro veces)?" << endl;
+                cin.ignore(); // Ignoramos el salto de línea pendiente en el buffer
+                getline(cin, prediction); // Usamos getline para capturar la predicción completa, incluyendo espacios
+
+                string predictionAnswer;
 
                 // generamos el archivo de salida con los logs ordenados de mayor a menor
                if (!sortLogs1.empty()) {
@@ -139,6 +166,17 @@ int main() {
 
                 cout << "Archivo generado: " << outputFile1 << endl;
                 sortMaxHeap = true;
+
+                cout << "\n--- RESULTADOS ---" << endl;
+                cout << "Altura del heap: " << tempMax.height() << endl;
+                cout << "Tiempo: " << duration << " milisegundos" << endl;
+                cout << "Numero de comparaciones: " << tempMax.getComparisons() << endl;
+
+                // verificamos si la predicción fue exacta
+                if(predictionAnswer == prediction) cout << "Tu prediccion fue correcta." << endl;
+                else cout << "Tu prediccion no fue correcta. La respuesta correcta es: " << predictionAnswer << endl;
+                cout << "------------------\n" << endl;
+
                 break;
             }
             
@@ -146,18 +184,48 @@ int main() {
                 sortLogs2.clear();
                 // creamos una copia temporal del minHeapLogs para no perder los datos
                 Heap<Log, greater<Log>> tempMin = minHeapLogs;
+                // reiniciamos el contador de comparaciones del heap temporal
+                tempMin.resetComparisons();
+
+                // iniciamos el tiempo antes de generar el archivo de salida
+                startTime = chrono::high_resolution_clock::now();
 
                 // extraemos los logs del minHeapLogs y los guardamos en sortLogs2
                 while (!tempMin.empty()) {
                     sortLogs2.push_back(tempMin.pop());
                 }
 
+                 // detenemos el tiempo después de generar el archivo de salida
+                endTime = chrono::high_resolution_clock::now();
+
+                // calculamos la diferencia y actualizamos la bandera de ordenamiento
+                duration = chrono::duration_cast<chrono::milliseconds>(endTime - startTime).count();
+
+                // pedimos al usuario que haga una predicción sobre el crecimiento del número de comparaciones
+                cout << "\n¿Como crecera el numero de comparaciones si el archivo tuviera el doble de registros (≈ igual, ≈ el doble, ≈ un poco más del doble, ≈ cuatro veces)?" << endl;
+                cin.ignore(); // Ignoramos el salto de línea pendiente en el buffer
+                getline(cin, prediction); // Usamos getline para capturar la predicción completa, incluyendo espacios
+
+                string predictionAnswer;
+
                 // generamos el archivo de salida con los logs ordenados de menor a mayor
                if (!sortLogs2.empty()) {
                     generateFile(outputFile2, sortLogs2, 0, static_cast<int>(sortLogs2.size()) - 1);
                 }
-                
+
                 cout << "Archivo generado: " << outputFile2 << endl;
+
+                // preparamos e imprimimos la información detallada de la corrida
+                cout << "\n--- RESULTADOS ---" << endl;
+                cout << "Altura del heap: " << tempMin.height() << endl;
+                cout << "Tiempo: " << duration << " milisegundos" << endl;
+                cout << "Numero de comparaciones: " << tempMin.getComparisons() << endl;
+
+                // verificamos si la predicción fue exacta
+                if(predictionAnswer == prediction) cout << "Tu prediccion fue correcta." << endl;
+                else cout << "Tu prediccion no fue correcta. La respuesta correcta es: " << predictionAnswer << endl;
+                cout << "------------------\n" << endl;
+
                 break;
             }
             
@@ -192,15 +260,18 @@ int main() {
                 for (int i = 0; i < 10 && i < static_cast<int>(rankedIps.size()); i++) {
                     cout << "IP: " << rankedIps[i].first << " - Registros: " << rankedIps[i].second << endl;
                 }
+
                 break;
             }
 
             case 4: {
                 cout << "Ingrese la IP a buscar en el BST: ";
-                cin >> ipSearch;
+                cin.ignore(); // Ignoramos el salto de línea pendiente en el buffer
+                getline(cin, ipSearch);
 
                 // arreglamos la IP ingresada por el usuario para que coincida con el formato de las claves en el BST
                 string arrangedSearch = Log().arrangeIp(ipSearch);
+
                 // buscamos la IP en el BST y obtenemos el resultado
                 searchResult res = logsBST.search(arrangedSearch);
                 if (res.found) {
@@ -210,6 +281,7 @@ int main() {
                 } else {
                     cout << "\nLa IP " << ipSearch << " no fue encontrada en el BST.\n";
                 }
+
                 break;
             }
 
