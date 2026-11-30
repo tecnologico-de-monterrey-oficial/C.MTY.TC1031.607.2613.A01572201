@@ -5,6 +5,7 @@
 #include "Log.h"
 #include "Heap.h"
 #include "json.hpp"
+#include "cmath"
 
 using json = nlohmann::json;
 
@@ -12,6 +13,40 @@ struct invalidLog {
     size_t position;
     string reason;
 };
+
+int Log2(int n) {
+    if (n <= 0) return 0;
+    return static_cast<int>(ceil(log2(static_cast<double>(n))));
+}
+
+// Validamos IP con 4 octetos entre 0 y 255
+bool isValidIp (const string& ipStr, string& reason) {
+    vector<string> ipParts;
+    stringstream ipStream(ipStr);
+    string seg;
+    // mientras haya segmentos en la IP, los agregamos al vector ipParts
+    while (getline(ipStream, seg, '.')) {
+        ipParts.push_back(seg);
+    }
+    // validamos si la IP termina con '.' lo cual es invalido
+    if (!ipStr.empty() && ipStr.back() == '.') {
+        reason = "IP mal formada: '" + ipStr + "'";
+        return false;
+    }
+    // validamos que haya exactamente 4 octetos y que cada octeto sea un número válido en el rango correcto
+    if (ipParts.size() != 4) {
+        reason = "IP no tiene 4 octetos: '" + ipStr + "'";
+        return false;
+    }
+    // iteramos sobre cada octeto y validamos que sea un número válido en el rango [0-255]
+    for (const auto& oct : ipParts) {
+        int octVal = 0;
+        if (!isValidNumber(oct, octVal) || octVal < 0 || octVal > 255) {
+            reason = "Octeto de IP fuera de rango [0-255]: '" + ipStr + "'";
+            return false;
+        }
+    }
+}
 
 // validamos si es un numero valido
 bool isValidNumber(const string& s, int& number) {
@@ -129,29 +164,8 @@ bool validateLogObject(const json& obj, string& reason, string& monthNumStr) {
     }
 
     // Validamos IP con 4 octetos entre 0 y 255
-    vector<string> ipParts;
-    stringstream ipStream(ipStr);
-    // mientras haya segmentos en la IP, los agregamos al vector ipParts
-    while (getline(ipStream, seg, '.')) {
-        ipParts.push_back(seg);
-    }
-    // validamos si la IP termina con '.' lo cual es invalido
-    if (!ipStr.empty() && ipStr.back() == '.') {
-        reason = "IP mal formada: '" + ipStr + "'";
+    if (!isValidIp(ipStr, reason)) {
         return false;
-    }
-    // validamos que haya exactamente 4 octetos y que cada octeto sea un número válido en el rango correcto
-    if (ipParts.size() != 4) {
-        reason = "IP no tiene 4 octetos: '" + ipStr + "'";
-        return false;
-    }
-    // iteramos sobre cada octeto y validamos que sea un número válido en el rango [0-255]
-    for (const auto& oct : ipParts) {
-        int octVal = 0;
-        if (!isValidNumber(oct, octVal) || octVal < 0 || octVal > 255) {
-            reason = "Octeto de IP fuera de rango [0-255]: '" + ipStr + "'";
-            return false;
-        }
     }
 
     // Validamos que el mensaje no esté vacío o contenga solo espacios en blanco
@@ -466,17 +480,38 @@ int main() {
                 cout << "Ingrese la IP a buscar en el BST: ";
                 getline(cin, ipSearch);
 
+                string ipReason;
+                if (!isValidIp(ipSearch, ipReason)) {
+                    cout << "\nFormato de IP invalido (" << ipReason << "). Intente con formato X.X.X.X (0-255 por octeto).\n";
+                    break;
+                }
+
                 // arreglamos la IP ingresada por el usuario para que coincida con el formato de las claves en el BST
                 string arrangedSearch = Log().arrangeIp(ipSearch);
 
                 // buscamos la IP en el BST y obtenemos el resultado
                 searchResult res = ipBST.search(arrangedSearch);
+
+                int n = ipBST.size();
+                int L = Log2(n);
+
                 if (res.found) {
                     cout << "\nLa IP " << ipSearch << " tiene " << res.count << " registros\n";
-                    cout << "Comparaciones realizadas durante la búsqueda: " << res.comparisons << endl;
-                    cout << "Altura del BST: " << ipBST.height() << endl;
                 } else {
                     cout << "\nLa IP " << ipSearch << " no fue encontrada en el BST.\n";
+                }
+
+                cout << "Comparaciones realizadas durante la búsqueda: " << res.comparisons << endl;
+                cout << "Altura del BST: " << ipBST.height() << endl;
+
+                if (n > 0) {
+                    if (res.comparisons <= L) {
+                        cout << "Comparacion: dentro o por debajo de log2(n) ("
+                             << res.comparisons << " <= " << L << ")." << endl;
+                    } else {
+                        cout << "Comparacion: por encima de log2(n) ("
+                             << res.comparisons << " > " << L << ")." << endl;
+                    }
                 }
 
                 break;
