@@ -19,35 +19,6 @@ int Log2(int n) {
     return static_cast<int>(ceil(log2(static_cast<double>(n))));
 }
 
-// Validamos IP con 4 octetos entre 0 y 255
-bool isValidIp (const string& ipStr, string& reason) {
-    vector<string> ipParts;
-    stringstream ipStream(ipStr);
-    string seg;
-    // mientras haya segmentos en la IP, los agregamos al vector ipParts
-    while (getline(ipStream, seg, '.')) {
-        ipParts.push_back(seg);
-    }
-    // validamos si la IP termina con '.' lo cual es invalido
-    if (!ipStr.empty() && ipStr.back() == '.') {
-        reason = "IP mal formada: '" + ipStr + "'";
-        return false;
-    }
-    // validamos que haya exactamente 4 octetos y que cada octeto sea un número válido en el rango correcto
-    if (ipParts.size() != 4) {
-        reason = "IP no tiene 4 octetos: '" + ipStr + "'";
-        return false;
-    }
-    // iteramos sobre cada octeto y validamos que sea un número válido en el rango [0-255]
-    for (const auto& oct : ipParts) {
-        int octVal = 0;
-        if (!isValidNumber(oct, octVal) || octVal < 0 || octVal > 255) {
-            reason = "Octeto de IP fuera de rango [0-255]: '" + ipStr + "'";
-            return false;
-        }
-    }
-}
-
 // validamos si es un numero valido
 bool isValidNumber(const string& s, int& number) {
     // si la cadena está vacía, no es un número válido
@@ -90,6 +61,37 @@ int daysInMonth(int monthNum, int year) {
     }
 }
 
+// Validamos IP con 4 octetos entre 0 y 255
+bool isValidIp (const string& ipStr, string& reason) {
+    vector<string> ipParts;
+    stringstream ipStream(ipStr);
+    string seg;
+    // mientras haya segmentos en la IP, los agregamos al vector ipParts
+    while (getline(ipStream, seg, '.')) {
+        ipParts.push_back(seg);
+    }
+    // validamos si la IP termina con '.' lo cual es invalido
+    if (!ipStr.empty() && ipStr.back() == '.') {
+        reason = "IP mal formada: '" + ipStr + "'";
+        return false;
+    }
+    // validamos que haya exactamente 4 octetos y que cada octeto sea un número válido en el rango correcto
+    if (ipParts.size() != 4) {
+        reason = "IP no tiene 4 octetos: '" + ipStr + "'";
+        return false;
+    }
+    // iteramos sobre cada octeto y validamos que sea un número válido en el rango [0-255]
+    for (const auto& oct : ipParts) {
+        int octVal = 0;
+        if (!isValidNumber(oct, octVal) || octVal < 0 || octVal > 255) {
+            reason = "Octeto de IP fuera de rango [0-255]: '" + ipStr + "'";
+            return false;
+        }
+    }
+
+    return true;
+}
+
 // Validamos que todos los campos requeridos estén presentes y sean del tipo correcto
 bool validateLogObject(const json& obj, string& reason, string& monthNumStr) {
     static const map<string, pair<string, int>> months {
@@ -100,9 +102,9 @@ bool validateLogObject(const json& obj, string& reason, string& monthNumStr) {
         {"Oct", {"10", 10}}, {"Nov", {"11", 11}}, {"Dec", {"12", 12}}
     };
 
-    // creamos un vector con los campos requeridos
-    const vector<string> fields = {"month", "day", "year", "time", "ip", "message"};
-    for (const auto& f : fields) {
+    // creamos dos vectores con los campos requeridos
+    const vector<string> stringFields = {"month", "time", "ip", "message"};
+    for (const auto& f : stringFields) {
         // verificamos si el campo está presente y es de tipo string
         if (!obj.contains(f) || !obj[f].is_string()) {
             // si no está presente o no es de tipo string, retornamos false y la razón
@@ -111,10 +113,20 @@ bool validateLogObject(const json& obj, string& reason, string& monthNumStr) {
         }
     }
 
+    const vector<string> intFields = {"day", "year"};
+    for (const auto& f : intFields) {
+        // verificamos si el campo está presente y es de tipo int
+        if (!obj.contains(f) || !obj[f].is_number_integer()) {
+            // si no está presente o no es de tipo int, retornamos false y la razón
+            reason = "Falta el campo '" + f + "' o no es un entero";
+            return false;
+        }
+    }
+
     // obtenemos los valores de los campos
     string month = obj["month"].get<string>();
-    string dayStr = obj["day"].get<string>();
-    string yearStr = obj["year"].get<string>();
+    int day = obj["day"].get<int>();
+    int year = obj["year"].get<int>();
     string timeStr = obj["time"].get<string>();
     string ipStr = obj["ip"].get<string>();
     string msgStr = obj["message"].get<string>();
@@ -130,14 +142,13 @@ bool validateLogObject(const json& obj, string& reason, string& monthNumStr) {
     monthNumStr = m->second.first;
     int monthNum = m->second.second;
 
-    int yearVal = 0, dayVal = 0;
     // validamos que el año y el día sean números válidos y estén en el rango correcto
-    if (!isValidNumber(yearStr, yearVal) || yearVal < 1900 || yearVal > 2100) {
-        reason = "Año invalido: '" + yearStr + "'";
+    if (year < 1900 || year > 2100) {
+        reason = "Año invalido: '" + to_string(year) + "'";
         return false;
     }
-    if (!isValidNumber(dayStr, dayVal) || dayVal < 1 || dayVal > daysInMonth(monthNum, yearVal)) {
-        reason = "Dia invalido (" + dayStr + ") para " + month + " " + yearStr;
+    if (day < 1 || day > daysInMonth(monthNum, year)) {
+        reason = "Dia invalido (" + to_string(day) + ") para " + month + " " + to_string(year);
         return false;
     }
 
@@ -264,11 +275,15 @@ int main() {
 
         // extraemos los datos del log
         string month = logJson.at("month").get<string>();
-        string day = logJson.at("day").get<string>();
-        string year = logJson.at("year").get<string>();
+        int dayInt = logJson.at("day").get<int>();
+        int yearInt = logJson.at("year").get<int>();
         string time = logJson.at("time").get<string>();
         string ip = logJson.at("ip").get<string>();
         string message = logJson.at("message").get<string>();
+
+        string day = to_string(dayInt);
+        string year = to_string(yearInt);
+        string dayKey = (dayInt < 10 ? "0" : "") + day;
 
         // creamos un objeto Log y le asignamos los datos
         Log log;
@@ -288,7 +303,7 @@ int main() {
         log.rawLog = month + " " + day + " " + year + " " + time + " " + ip + " " + message;
 
         // creamos la clave única del log
-        log.key = log.createKey(year, monthValues(month), day, log.time, log.ip);
+        log.key = log.createKey(year, monthValues(month), dayKey, log.time, log.ip);
 
         // agregamos el log a los heaps y al BST
         minHeapLogs.push(log);
@@ -325,8 +340,8 @@ int main() {
         cout << "\nQue accion desea realizar?" << endl;
         cout << "1. Ordenar de mayor a menor (MaxHeap)." << endl;
         cout << "2. Ordenar de menor a mayor (MinHeap)." << endl;
-        cout << "3. Top 10 de IPs con más registros (MaxHeap)." << endl;
-        cout << "4. Búsqueda por IP con BST." << endl;
+        cout << "3. Top 10 de IPs con mas registros (MaxHeap)." << endl;
+        cout << "4. Busqueda por IP con BST." << endl;
         cout << "5. Salir." << endl;
         cin >> option;
         cin.ignore(); // Ignoramos el salto de línea pendiente en el buffer
@@ -355,7 +370,7 @@ int main() {
                 duration = chrono::duration_cast<chrono::milliseconds>(endTime - startTime).count();
 
                 // pedimos al usuario que haga una predicción sobre el crecimiento del número de comparaciones
-                cout << "\n¿Como crecera el numero de comparaciones si el archivo tuviera el doble de registros (≈ igual, ≈ el doble, ≈ un poco más del doble, ≈ cuatro veces)?" << endl;
+                cout << "\nComo crecera el numero de comparaciones si el archivo tuviera el doble de registros (igual, el doble, un poco mas del doble, cuatro veces)?" << endl;
                 getline(cin, prediction); // Usamos getline para capturar la predicción completa, incluyendo espacios
 
                 string predictionAnswer = "un poco mas del doble"; // Respuesta correcta para la predicción
@@ -403,7 +418,7 @@ int main() {
                 duration = chrono::duration_cast<chrono::milliseconds>(endTime - startTime).count();
 
                 // pedimos al usuario que haga una predicción sobre el crecimiento del número de comparaciones
-                cout << "\n¿Como crecera el numero de comparaciones si el archivo tuviera el doble de registros (≈ igual, ≈ el doble, ≈ un poco más del doble, ≈ cuatro veces)?" << endl;
+                cout << "\nComo crecera el numero de comparaciones si el archivo tuviera el doble de registros (igual, el doble, un poco mas del doble, cuatro veces)?" << endl;
                 getline(cin, prediction); // Usamos getline para capturar la predicción completa, incluyendo espacios
 
                 string predictionAnswer = "un poco mas del doble"; // Respuesta correcta para la predicción
