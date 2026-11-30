@@ -516,7 +516,7 @@ int main() {
                     cout << "\nLa IP " << ipSearch << " no fue encontrada en el BST.\n";
                 }
 
-                cout << "Comparaciones realizadas durante la búsqueda: " << res.comparisons << endl;
+                cout << "Comparaciones realizadas durante la busqueda: " << res.comparisons << endl;
                 cout << "Altura del BST: " << ipBST.height() << endl;
 
                 if (n > 0) {
