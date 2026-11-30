@@ -20,5 +20,5 @@ Se requiere un compilador de C++ compatible con las librerías utilizadas (como 
 
 
 ## Video explicativo breve 
-
+https://youtu.be/Hx0C-8bBhps
 
