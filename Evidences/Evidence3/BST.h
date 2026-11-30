@@ -7,6 +7,8 @@
 #include "NodeT.h"
 #include <iostream>
 #include <queue>
+#include <vector>
+#include <utility>
 using namespace std;
 
 struct searchResult {
@@ -26,6 +28,7 @@ class BST {
         void postOrder(NodeT<T>* node);
         void levelPerLevel(NodeT<T>* node);
         int calculateHeight(NodeT<T>* node);
+        void collectCountsRec(NodeT<T>* node, vector<pair<T, int>>& out) const;
     public:
         BST() : root(nullptr), nodeCount(0) {}
         searchResult search(T data);
@@ -38,7 +41,9 @@ class BST {
         int height();
         void ancestors(T data);
         int whatLevelAml(T data);
+        void collectCounts(vector<pair<T, int>>& out) const;
 };
+
 
 template <typename T>
 void BST<T>::insert(T data) {
@@ -142,6 +147,25 @@ void BST<T>::inOrder(NodeT<T>* node) {
         // hacemos inOrder con right
         inOrder(node->right);
     }
+}
+
+template <typename T>
+void BST<T>::collectCountsRec(NodeT<T>* node, vector<pair<T, int>>& out) const {
+    // si el nodo es nulo, retornamos
+    if (node == nullptr) return;
+    // hacemos inOrder con left
+    collectCountsRec(node->left, out);
+    // agregamos el dato y su contador al vector de salida
+    out.push_back({node->data, node->count});
+    // hacemos inOrder con right
+    collectCountsRec(node->right, out);
+}
+
+template <typename T>
+void BST<T>::collectCounts(vector<pair<T, int>>& out) const {
+    out.clear();
+    // llamamos a la función recursiva para recolectar los datos y sus contadores
+    collectCountsRec(root, out);
 }
 
 template <typename T>
@@ -456,9 +480,9 @@ searchResult BST<T>::search(T data) {
     NodeT<T>* aux = root;
     // validamos si el arbol esta vacio
     if (aux != nullptr) {
+        // incrementamos el contador de comparaciones
+        result.comparisons++;
         while (aux != nullptr) {
-            // incrementamos el contador de comparaciones
-            result.comparisons++;
             // validamos si aux->data es igual a data
             if (aux->data == data) {
                 // son iguales
