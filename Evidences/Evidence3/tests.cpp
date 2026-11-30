@@ -3,7 +3,7 @@
 
 int main() {
     BST<int> bst;
-
+    cout << "BST" << endl;
     bst.insert(40);
     bst.insert(87);
     bst.insert(56);
@@ -16,11 +16,13 @@ int main() {
     bst.insert(68);
     bst.insert(90);
     bst.print();
-    /*if (bst.find(40)) {
+
+    if (bst.find(40)) {
         cout << "si se encuentra el nodo" << endl;
     } else {
         cout << "no se encuentra el nodo" << endl;
-    }*/
+    }
+
     bst.visit("preOrder");
     bst.visit("inOrder");
     bst.visit("postOrder");
@@ -30,7 +32,9 @@ int main() {
     bst.print();*/
     bst.remove(68);
     bst.print();
+    cout << "Height: " << bst.height() << endl;
 
+    cout << "\nHeap" << endl;
 
     /*Heap<int> heap;
     heap.push(1);
@@ -44,6 +48,11 @@ int main() {
     Heap<int> heap(list);
     heap.print();
     heap.printTree(0, 0);
+    cout << "Height: " << heap.height() << endl;
+
+    heap.pop();
+    heap.print();
+    cout << heap.top();
 
 
     return 0;

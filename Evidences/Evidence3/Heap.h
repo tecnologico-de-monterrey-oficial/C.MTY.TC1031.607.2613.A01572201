@@ -157,7 +157,7 @@ const T& Heap<T, Compare>::top() const {
 template <typename T, typename Compare>
 int Heap<T, Compare>::height() const {
     if (heap.empty()) {
-        return -1;
+        return 0;
     }
     // inicializamos la altura en 0 y el índice en 0
     int h = 0;
@@ -170,7 +170,7 @@ int Heap<T, Compare>::height() const {
         index = 2 * index + 1;
     }
     // retornamos la altura
-    return h;
+    return h + 1;
 }
 
 // heapSort (less<T> de menor a mayor, greater<T> de mayor a menor)
