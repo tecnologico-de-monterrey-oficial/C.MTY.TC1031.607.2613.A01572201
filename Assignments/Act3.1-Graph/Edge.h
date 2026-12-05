@@ -11,4 +11,5 @@ struct Edge {
     string target;
     int weight;
     Edge() : source(""), target(""), weight(0) {};
+    Edge(string s, string t, int w) : source(s), target(t), weight(w) {};
 };
