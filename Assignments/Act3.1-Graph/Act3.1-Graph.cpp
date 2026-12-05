@@ -9,7 +9,7 @@ int main() {
     GraphM<string> graphM;
     Graph<string> graph;
 
-    while (option != 16) {
+    while (option != 17) {
         cout << "\nQue accion desea realizar?" << endl;
         cout << "1. Agregar vertice a matriz de adyacencias." << endl;
         cout << "2. Agregar arista a matriz de adyacencias." << endl;
@@ -27,6 +27,7 @@ int main() {
         cout << "14. Usar BFS en lista de adyacencias." << endl;
         cout << "15. Usar DFS en lista de adyacencias." << endl;
         cout << "16. Usar Dijkstra en lista de adyacencias." << endl;
+        cout << "17. Salir." << endl;
         cin >> option;
         cin.ignore();
 
@@ -176,6 +177,16 @@ int main() {
                 graph.Dijkstra(vertex);
                 break;
             }
+
+            case 17:
+                // salimos del programa
+                cout << "Saliendo del programa..." << endl;
+                return 0;
+
+            default: 
+                cout << "Opcion no valida. Intente de nuevo." << endl;
+                option = -1; // reiniciamos la opción para que el ciclo continue
+                break;
         }
     }
 }

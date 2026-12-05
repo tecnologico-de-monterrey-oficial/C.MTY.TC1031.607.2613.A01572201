@@ -9,6 +9,7 @@
 #include <string>
 #include <vector>
 #include <queue>
+#include <stack>
 #include <climits>
 #include "Edge.h"
 using namespace std;
@@ -203,7 +204,7 @@ void Graph<T>::Dijkstra(T vertex) {
         }
     }
 
-    cout << "Distancias desde el vértice " << vertex << ":" << endl;
+    cout << "Distancias desde el vertice " << vertex << ":" << endl;
     // Imprime las distancias desde el vértice inicial a todos los demás vértices
     for (size_t i = 0; i < vertices.size(); ++i) {
         cout << vertices[i] << ": ";

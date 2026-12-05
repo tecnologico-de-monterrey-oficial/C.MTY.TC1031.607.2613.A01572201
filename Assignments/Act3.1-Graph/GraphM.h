@@ -6,6 +6,9 @@
 
 #include <string>
 #include <iostream>
+#include <vector> 
+#include <queue>
+#include <stack>
 #include <climits>
 using namespace std;
 
@@ -120,7 +123,7 @@ void GraphM<T>::addEdge(T source, T target, int weight) {
 
 template <typename T>
 void GraphM<T>::BFS(T vertex) {
-    vector<bool> status(vertices.size(), false);
+    vector<bool> status(size, false);
     queue<int> q;
     int index = findVertex(vertex);
     if (index != -1) {
@@ -143,7 +146,7 @@ void GraphM<T>::BFS(T vertex) {
 
 template <typename T>
 void GraphM<T>::DFS(T vertex) {
-    vector<bool> status(vertices.size(), false);
+    vector<bool> status(size, false);
     stack<int> s;
     // Encuentra el índice del vértice inicial
     int index = findVertex(vertex);
@@ -183,7 +186,7 @@ void GraphM<T>::Dijkstra(T vertex) {
     }
 
     // Inicializa un vector de distancias con valores infinitos y establece la distancia del vértice inicial a 0
-    vector<int> distances(vertices.size(), INT_MAX);
+    vector<int> distances(size, INT_MAX);
     distances[index] = 0;
 
     // Crea una cola de prioridad para almacenar los vértices y sus distancias
@@ -220,9 +223,9 @@ void GraphM<T>::Dijkstra(T vertex) {
         }
     }
 
-    cout << "Distancias desde el vértice " << vertex << ":" << endl;
+    cout << "Distancias desde el vertice " << vertex << ":" << endl;
     // Imprime las distancias desde el vértice inicial a todos los demás vértices
-    for (size_t i = 0; i < vertices.size(); ++i) {
+    for (size_t i = 0; i < size; ++i) {
         cout << vertices[i] << ": ";
         if (distances[i] == INT_MAX) {
             cout << "infinito" << endl;
