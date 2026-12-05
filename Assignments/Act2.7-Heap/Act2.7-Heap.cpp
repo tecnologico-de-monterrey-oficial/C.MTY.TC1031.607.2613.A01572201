@@ -117,41 +117,31 @@ int main() {
             }
 
             case 11: {
-                vector<int> list;
-                int n, value;
-                cout << "Ingrese la cantidad de elementos para heapSort con MaxHeap: ";
-                cin >> n;
-                cout << "Ingrese los elementos:" << endl;
-                for (int i = 0; i < n; ++i) {
-                    cin >> value;
-                    list.push_back(value);
+                // creamos un vector para almacenar los elementos ordenados
+                vector<int> sorted;
+                while (!maxHeap.empty()) {
+                    sorted.push_back(maxHeap.pop());
                 }
-                vector<int> sorted = maxHeap.heapSort(list);
                 cout << "Elementos ordenados (heapSort con MaxHeap): ";
-                for (const auto& val : sorted) {
-                    cout << val << " ";
+                // iteramos desde el final del vector hasta el inicio para mostrar en orden descendente
+                for (int i = sorted.size() - 1; i >= 0; --i) {
+                    cout << sorted[i] << " ";
                 }
                 cout << endl;
-                break;
             }
 
             case 12: {
-                vector<int> list;
-                int n, value;
-                cout << "Ingrese la cantidad de elementos para heapSort con MinHeap: ";
-                cin >> n;
-                cout << "Ingrese los elementos:" << endl;
-                for (int i = 0; i < n; ++i) {
-                    cin >> value;
-                    list.push_back(value);
+                // creamos un vector para almacenar los elementos ordenados
+                vector<int> sorted;
+                while (!minHeap.empty()) {
+                    sorted.push_back(minHeap.pop());
                 }
-                vector<int> sorted = minHeap.heapSort(list);
                 cout << "Elementos ordenados (heapSort con MinHeap): ";
-                for (const auto& val : sorted) {
-                    cout << val << " ";
+                // iteramos desde el inicio del vector hasta el final para mostrar en orden ascendente
+                for (int i = 0; i < sorted.size(); ++i) {
+                    cout << sorted[i] << " ";
                 }
                 cout << endl;
-                break;
             }
 
             case 13:
