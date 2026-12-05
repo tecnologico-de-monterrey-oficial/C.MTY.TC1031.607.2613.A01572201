@@ -9,23 +9,30 @@
 using namespace std;
 
 // Dirigido y Ponderado
+template <typename T>
 class GraphM {
     private:
         int matrix[8][8];
-        string vertices[8];
+        T vertices[8];
         int size;
-        int findVertex(string vertex);
+        int findVertex(T vertex);
     public:
         GraphM();
-        void addVertex(string vertex);
-        void addEdge(string source, string target, int weight);
+        void addVertex(T vertex);
+        void addEdge(T source, T target, int weight);
+        void removeVertex(T vertex);
+        void removeEdge(T source, T target);
         void print();
+        void BFS(T vertex);
+        void DFS(T vertex);
+        void Dijkstra(T vertex);
 };
 
 // constructor
-GraphM::GraphM() {
+template <typename T>
+GraphM<T>::GraphM() {
     for (int i = 0; i < 8; i++) {
-        vertices[i] = "";
+        vertices[i] = T();
         for (int j = 0; j < 8; j++) {
             matrix[i][j] = 0;
         }
@@ -34,7 +41,8 @@ GraphM::GraphM() {
 }
 
 // encuentra el vertice y regresa la posicion
-int GraphM::findVertex(string vertex) {
+template <typename T>
+int GraphM<T>::findVertex(T vertex) {
     for (int i = 0; i < size; i++) {
         if (vertices[i] == vertex) {
             return i;
@@ -44,7 +52,8 @@ int GraphM::findVertex(string vertex) {
 }
 
 // agrega un vertice al grafo
-void GraphM::addVertex(string vertex) {
+template <typename T>
+void GraphM<T>::addVertex(T vertex) {
     // validamos que no este llena la matriz
     if (size < 8) {
         // si se pueden agregar vertices
@@ -58,7 +67,8 @@ void GraphM::addVertex(string vertex) {
 }
 
 // agregar una arista
-void GraphM::addEdge(string source, string target, int weight) {
+template <typename T>
+void GraphM<T>::addEdge(T source, T target, int weight) {
     // valido que los vertices existan
     int sourceIndex = findVertex(source);
     int targetIndex = findVertex(target);
@@ -70,7 +80,8 @@ void GraphM::addEdge(string source, string target, int weight) {
 }
 
 // imprime la matriz de adyacencia
-void GraphM::print() {
+template <typename T>
+void GraphM<T>::print() {
     cout << "\t";
     for (int i = 0; i < size; i++) {
         cout << vertices[i] << "\t";
