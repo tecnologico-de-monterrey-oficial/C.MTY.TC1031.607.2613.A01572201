@@ -17,10 +17,10 @@ int main() {
         cout << "4. Eliminar el tope del MinHeap." << endl;
         cout << "5. Consultar el tope del MaxHeap." << endl;
         cout << "6. Consultar el tope del MinHeap." << endl;
-        cout << "7. Verificar si está vacío el MaxHeap." << endl;
-        cout << "8. Verificar si está vacío el MinHeap." << endl;
-        cout << "9. Obtener el tamaño del MaxHeap." << endl;
-        cout << "10. Obtener el tamaño del MinHeap." << endl;
+        cout << "7. Verificar si esta vacio el MaxHeap." << endl;
+        cout << "8. Verificar si esta vacio el MinHeap." << endl;
+        cout << "9. Obtener el tamano del MaxHeap." << endl;
+        cout << "10. Obtener el tamano del MinHeap." << endl;
         cout << "11. heapSort con MaxHeap." << endl;
         cout << "12. heapSort con MinHeap." << endl;
         cout << "13. Salir." << endl;
@@ -51,7 +51,7 @@ int main() {
                     int topValue = maxHeap.pop();
                     cout << "Tope eliminado del MaxHeap: " << topValue << endl;
                 } else {
-                    cout << "El MaxHeap está vacío." << endl;
+                    cout << "El MaxHeap esta vacio." << endl;
                 }
                 break;
             }
@@ -61,7 +61,7 @@ int main() {
                     int topValue = minHeap.pop();
                     cout << "Tope eliminado del MinHeap: " << topValue << endl;
                 } else {
-                    cout << "El MinHeap está vacío." << endl;
+                    cout << "El MinHeap esta vacio." << endl;
                 }
                 break;
             }
@@ -71,7 +71,7 @@ int main() {
                     int topValue = maxHeap.top();
                     cout << "Tope del MaxHeap: " << topValue << endl;
                 } else {
-                    cout << "El MaxHeap está vacío." << endl;
+                    cout << "El MaxHeap esta vacio." << endl;
                 }
                 break;
             }
@@ -81,38 +81,38 @@ int main() {
                     int topValue = minHeap.top();
                     cout << "Tope del MinHeap: " << topValue << endl;
                 } else {
-                    cout << "El MinHeap está vacío." << endl;
+                    cout << "El MinHeap esta vacio." << endl;
                 }
                 break;
             }
 
             case 7: {
                 if (maxHeap.empty()) {
-                    cout << "El MaxHeap está vacío." << endl;
+                    cout << "El MaxHeap esta vacio." << endl;
                 } else {
-                    cout << "El MaxHeap NO está vacío." << endl;
+                    cout << "El MaxHeap NO esta vacio." << endl;
                 }
                 break;
             }
 
             case 8: {
                 if (minHeap.empty()) {
-                    cout << "El MinHeap está vacío." << endl;
+                    cout << "El MinHeap esta vacio." << endl;
                 } else {
-                    cout << "El MinHeap NO está vacío." << endl;
+                    cout << "El MinHeap NO esta vacio." << endl;
                 }
                 break;
             }
 
             case 9: {
                 size_t size = maxHeap.size();
-                cout << "Tamaño del MaxHeap: " << size << endl;
+                cout << "Tamano del MaxHeap: " << size << endl;
                 break;
             }
 
             case 10: {
                 size_t size = minHeap.size();
-                cout << "Tamaño del MinHeap: " << size << endl;
+                cout << "Tamano del MinHeap: " << size << endl;
                 break;
             }
 
