@@ -21,7 +21,37 @@ class Heap {
         void print();
         void printTree(int index, int space);
         T pop();
+        const T& top() const;
+        bool empty() const { return heap.empty(); }
+        size_t size() const { return heap.size(); }
+        vector<T> heapSort(vector<T>& list);
 };
+
+template <typename T>
+vector<T> Heap<T>::heapSort(vector<T>& list) {
+    // creamos un heap con la lista
+    Heap<T> heap(list);
+    // creamos un vector para almacenar los elementos ordenados
+    vector<T> sorted;
+    // iteramos mientras el heap no esté vacío
+    while (!heap.empty()) {
+        // obtenemos el elemento de mayor prioridad
+        T data = heap.pop();
+        // agregamos el elemento al vector ordenado
+        sorted.push_back(data);
+    }
+    // retornamos el vector ordenado
+    return sorted;
+}
+
+template <typename T>
+const T& Heap<T>::top() const {
+    if (!heap.empty()) {
+        // retornamos el primer elemento del heap
+        return heap[0];
+    }
+    throw std::out_of_range("Heap is empty");
+}
 
 // shiftDown
 template <typename T>
