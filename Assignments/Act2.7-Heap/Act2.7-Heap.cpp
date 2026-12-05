@@ -128,6 +128,7 @@ int main() {
                     cout << sorted[i] << " ";
                 }
                 cout << endl;
+                break;
             }
 
             case 12: {
@@ -142,6 +143,7 @@ int main() {
                     cout << sorted[i] << " ";
                 }
                 cout << endl;
+                break;
             }
 
             case 13:
