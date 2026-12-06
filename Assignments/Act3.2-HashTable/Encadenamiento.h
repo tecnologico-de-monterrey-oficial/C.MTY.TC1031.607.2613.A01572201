@@ -6,61 +6,105 @@
 
 #include <iostream>
 #include <vector>
+#include <list>
+#include <string>
 using namespace std;
 
-template <typename T>
 class Encadenamiento {
     private:
         int m;
+        int hashFunction(string data);
+        vector<list<string>> table;
+        int comparisons = 0;
     public:
-        vector<vector<int>> table;
-        void insert(T data);
-        void search(T data);
-        void remove(T data);
-        int hashFunction(int a);
+        Encadenamiento(int cm);
+        bool insert(string data);
+        pair<bool, int> search(string data);
+        void remove(string data);
+        void print();
 };
 
-template <typename T>
-int Encadenamiento<T>::hashFunction(int a) {
-    return (a % m);
+Encadenamiento::Encadenamiento(int cm) {
+    m = cm > 0 ? cm : 1;
+    table.assign(m, list<string>());
 }
 
-template <typename T>
-void Encadenamiento<T>::insert(T data) {
-    // obtiene el indice de la llave
-    int index = hashFunction(data);
-    // pone la llave en el indice establecido
-    table[index].push_back(data);
+int Encadenamiento::hashFunction(string data) {
+    // quitamos la letra A de la matricula
+    data.erase(0, 1);
+    // creamos la variable num y almacenamos la matricula sin la A como entero
+    int num = stoi(data);
+    // regresamos num % m
+    return (num % m);
 }
 
-template <typename T>
-void Encadenamiento<T>::search(T data) {
+bool Encadenamiento::insert(string data) {
     // obtiene el indice de la llave
     int index = hashFunction(data);
-    // busca la llave en el indice establecido
-    for (int i = 0; i < table[index].size(); i++) {
-        if (table[index][i] == data) {
-            return table[index][i];
+
+    for (string actual : table[index]) {
+        // rechaza matriculas repetidas
+        if (actual == data) {
+            return false;
         }
     }
-    // si no se encuentra, lanza una excepción
-    throw "Element not found";
+
+    // pone la llave en el indice establecido
+    table[index].push_back(data);
+    return true;
 }
 
-template <typename T>
-void Encadenamiento<T>::remove(T data) {
+pair<bool, int> Encadenamiento::search(string data) {
+    comparisons = 0;
+    // obtiene el indice de la llave
+    int index = hashFunction(data);
+    // si la lista esta vacia, regresa false y 0 comparaciones
+    if (table[index].empty()) {
+        return {false, comparisons};
+    }
+    // busca la llave en el indice establecido
+    for (string actual : table[index]) {
+        // aumenta el numero de comparaciones
+        comparisons++;
+        if (actual == data) {
+            // si se encuentra, regresa true y el numero de comparaciones hechas
+            return {true, comparisons};
+        }
+    }
+    // si no se encuentra, regresa false y el numero de comparaciones hechas
+    return {false, comparisons};
+}
+
+void Encadenamiento::remove(string data) {
     // obtiene el indice de la llave
     int index = hashFunction(data);
     // busca la llave en el indice establecido
-    for (int i = 0; i < table[index].size(); i++) {
-        if (table[index][i] == data) {
+    for (auto l = table[index].begin(); l != table[index].end(); ++l) {
+        if (*l == data) {
             // si se encuentra, la elimina
-            table[index].erase(table[index].begin() + i);
+            table[index].erase(l);
             return;
         }
     }
     // si no se encuentra, lanza una excepción
     throw "Element not found";
+}
+
+void Encadenamiento::print() {
+    for (int i = 0; i < m; i++) {
+        cout << "[" << i << "]: ";
+        if (table[i].empty()) {
+            cout << "";
+        } else {
+            for (auto l = table[i].begin(); l != table[i].end(); ++l) {
+                if (l != table[i].begin()) {
+                    cout << " -> ";
+                }
+                cout << *l;
+            }
+        }
+        cout << endl;
+    }
 }
 
 
