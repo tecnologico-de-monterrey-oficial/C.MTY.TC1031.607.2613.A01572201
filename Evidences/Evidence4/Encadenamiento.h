@@ -17,12 +17,14 @@ class Encadenamiento {
         int comparisons = 0;
         int rehashes = 0;
         int largestList = 0;
+        int base = 31;
         vector<list<string>> table;
 
         bool isPrime(int n);
         int nextPrime(int start);
         int hashFunction(string data);
         void rehash(int newSize);
+        
     public:
         Encadenamiento(int cm);
         bool insert(string data);
@@ -38,12 +40,13 @@ Encadenamiento::Encadenamiento(int cm) {
 }
 
 int Encadenamiento::hashFunction(string data) {
-    // quitamos la letra A de la matricula
-    data.erase(0, 1);
-    // creamos la variable num y almacenamos la matricula sin la A como entero
-    int num = stoi(data);
-    // regresamos num % m
-    return (num % m);
+    long long hash = 0;
+    for (unsigned char c : data) {
+        // valor ASCII con a = 1
+        int val = c - 'a' + 1;
+        hash = (hash * base + val) % m;
+    }
+    return hash;
 }
 
 bool Encadenamiento::isPrime(int n) {

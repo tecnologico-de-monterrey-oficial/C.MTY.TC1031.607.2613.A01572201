@@ -13,7 +13,7 @@
 #include <algorithm>
 using namespace std;
 
-struct Log {
+struct Ruta {
     // Atributos
     string origin;
     string destiny;
@@ -22,11 +22,9 @@ struct Log {
     string timeCar;
     int distCar;
     string key;
-    string rawLog;
-    int freq;
 
     // Constructor
-    Log() {
+    Ruta() {
         origin = "";
         destiny = "";
         timeTrain = "";
@@ -34,8 +32,6 @@ struct Log {
         timeCar = "";
         distCar = 0;
         key = "";
-        rawLog = "";
-        freq = 0;
     };
 
     // Métodos
@@ -73,30 +69,31 @@ struct Log {
     };
 
     // Sobrecarga de operadores
-    bool operator>(const Log &other) const {
+    bool operator>(const Ruta &other) const {
         return key > other.key;
     };
 
-    bool operator<(const Log &other) const {
+    bool operator<(const Ruta &other) const {
         return key < other.key;
     };
 
-    bool operator==(const Log &other) const {
+    bool operator==(const Ruta &other) const {
         return key == other.key;
     };
 
-    bool operator!=(const Log &other) const {
+    bool operator!=(const Ruta &other) const {
         return key != other.key;
     };
 
-    bool operator>=(const Log &other) const {
+    bool operator>=(const Ruta &other) const {
         return key >= other.key;
     };
 
-    bool operator<=(const Log &other) const {
+    bool operator<=(const Ruta &other) const {
         return key <= other.key;
     };
 };
+
 
 
 #endif /* Ruta_h */
