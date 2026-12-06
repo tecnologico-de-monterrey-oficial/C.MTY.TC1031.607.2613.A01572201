@@ -1,8 +1,8 @@
 // Daniel Gómez Guerrero
 // A01572201
 
-#ifndef Log_h
-#define Log_h
+#ifndef Ruta_h
+#define Ruta_h
 
 #include <string>
 #include <iostream>
@@ -99,4 +99,4 @@ struct Log {
 };
 
 
-#endif /* Log_h */
+#endif /* Ruta_h */
