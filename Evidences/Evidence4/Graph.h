@@ -226,16 +226,19 @@ template <typename WeightFn>
 typename Graph<T>::DijkstraInfo Graph<T>::runDijkstra(
     T vertex, T dest, bool hasDest, bool isTime, const string& label, WeightFn getWeight) {
     DijkstraInfo info;
+    // encontramos el índice del vértice de origen
     int index = findVertex(vertex);
     if (index == -1) {
         throw invalid_argument("El vertice no existe");
     }
 
+    // encontramos el índice del vértice de destino si se proporcionó
     int destIndex = hasDest ? findVertex(dest) : -1;
     if (hasDest && destIndex == -1) {
         throw invalid_argument("El vertice destino no existe");
     }
 
+    // inicializamos las estructuras para almacenar distancias, padres y conteo de rutas
     size_t n = vertices.size();
     vector<int> distances(n, INT_MAX);
     vector<int> parent(n, -1);
@@ -244,9 +247,11 @@ typename Graph<T>::DijkstraInfo Graph<T>::runDijkstra(
     distances[index] = 0;
     routeCount[index] = 1;
 
+    // usamos un min-heap para almacenar los vértices a explorar, ordenados por distancia
     Heap<pair<int, int>, greater<pair<int, int>>> minHeap;
     minHeap.push({0, index});
 
+    // mientras el min-heap no esté vacío, exploramos los vértices
     while (!minHeap.empty()) {
         pair<int, int> current = minHeap.pop();
         int currentDistance = current.first;
@@ -256,6 +261,7 @@ typename Graph<T>::DijkstraInfo Graph<T>::runDijkstra(
             continue;
         }
 
+        // exploramos los vecinos del vértice actual
         for (const auto& neighbor : adjList[currentIndex]) {
             int w = getWeight(neighbor);
             if (w <= 0) continue; // ignora modos sin dato o inválidos
@@ -263,6 +269,7 @@ typename Graph<T>::DijkstraInfo Graph<T>::runDijkstra(
             int neighborIndex = findVertex(neighbor.target);
             if (neighborIndex == -1) continue;
 
+            // actualizamos la distancia y el conteo de rutas si encontramos una ruta más corta o igual
             if (currentDistance != INT_MAX) {
                 int newDist = currentDistance + w;
                 if (newDist < distances[neighborIndex]) {
@@ -277,6 +284,7 @@ typename Graph<T>::DijkstraInfo Graph<T>::runDijkstra(
         }
     }
 
+    // si no se proporcionó un destino, imprimimos las distancias desde el vértice de origen a todos los demás vértices
     if (!hasDest) {
         cout << "Distancias desde el vertice " << vertex << ":" << endl;
         for (size_t i = 0; i < n; ++i) {
@@ -292,12 +300,14 @@ typename Graph<T>::DijkstraInfo Graph<T>::runDijkstra(
         return info;
     }
 
+    // si se proporcionó un destino, reconstruimos la ruta más corta y mostramos la información relevante
     cout << "\n[" << label << "] " << vertex << " -> " << dest << endl;
     if (distances[destIndex] == INT_MAX) {
         cout << "No hay ruta disponible. Rutas posibles: 0" << endl;
         return info;
     }
 
+    // reconstruimos la ruta más corta desde el destino hasta el origen usando el vector de padres
     for (int curr = destIndex; curr != -1; curr = parent[curr]) {
         info.path.push_back(vertices[curr]);
     }
@@ -307,12 +317,14 @@ typename Graph<T>::DijkstraInfo Graph<T>::runDijkstra(
     info.routes = routeCount[destIndex];
 
     cout << "Ruta: ";
+    // mostramos la ruta más corta desde el origen hasta el destino
     for (size_t i = 0; i < info.path.size(); ++i) {
         if (i > 0) cout << " -> ";
         cout << info.path[i];
     }
     cout << endl;
 
+    // mostramos la distancia o tiempo total y el número de rutas posibles
     if (isTime) {
         cout << "Total: " << (info.total / 60) << ":" << setw(2) << setfill('0') << (info.total % 60) << " h:mm" << endl;
     } else {
@@ -353,16 +365,16 @@ void Graph<T>::DijkstraCarTime(T vertex, T dest) {
                              [](const Edge& e) { return e.carTime; });
 
     if (dest != T()) {
-        cout << "\nComparacion Tren vs Carro (" << vertex << " -> " << dest << "):" << endl;
-        cout << "Tiempo: "
-             << ((!tTime.reachable || !cTime.reachable || tTime.path != cTime.path || tTime.total != cTime.total)
-                     ? "Diferente"
-                     : "Igual")
+        cout << "\nComparacion de Tiempo y Distancia (" << vertex << " -> " << dest << "):" << endl;
+        cout << "Rutas Tren: "
+             << ((tTime.path != tDist.path)
+                     ? "Diferentes"
+                     : "Iguales")
              << endl;
-        cout << "Distancia: "
-             << ((!tDist.reachable || !cDist.reachable || tDist.path != cDist.path || tDist.total != cDist.total)
-                     ? "Diferente"
-                     : "Igual")
+        cout << "Rutas Carro: "
+             << ((cDist.path != cTime.path)
+                     ? "Diferentes"
+                     : "Iguales")
              << endl;
     }
 }
@@ -395,43 +407,91 @@ void Graph<T>::printTrain() {
     }
 }
 
+// funcion para convertir minutos a formato HH:MM
+string minutesToHHMM(int totalMinutes) {
+    int h = totalMinutes / 60;
+    int m = totalMinutes % 60;
+    ostringstream oss;
+    oss << h << ":" << (m < 10 ? "0" : "") << m;
+    return oss.str();
+}
+
 template <typename T>
 void Graph<T>::generateAdjFile(const string& fileName) {
-    // creamos un archivo con el nombre fileName
     ofstream file;
-
-    // abrimos el archivo en modo escritura y truncado
     file.open(fileName, ofstream::out | fstream::trunc);
 
-    // si el archivo se abrió correctamente, escribimos los logs en el archivo
     if (file.is_open()) {
-        // iteramos desde inicio hasta fin
-        for(int i = 0; i < adjList.size(); i++){
+        // ordenamos los vértices alfabéticamente y obtenemos sus índices
+        vector<size_t> sortedCityIndices(vertices.size());
+        for (size_t i = 0; i < vertices.size(); ++i) {
+            sortedCityIndices[i] = i;
+        }
+
+        // ordenamos los índices de las ciudades según el nombre de la ciudad
+        sort(sortedCityIndices.begin(), sortedCityIndices.end(),
+             [this](size_t a, size_t b) { return vertices[a] < vertices[b]; });
+
+        // iteramos sobre los índices ordenados para imprimir las ciudades y sus aristas
+        for (size_t idxPos = 0; idxPos < sortedCityIndices.size(); ++idxPos) {
+            // obtenemos el índice original de la ciudad ordenada
+            size_t i = sortedCityIndices[idxPos];
+
+            // ordenamos las aristas por el nombre del destino
+            vector<Edge> sortedEdges = adjList[i];
+            sort(sortedEdges.begin(), sortedEdges.end(),
+                 [](const Edge& a, const Edge& b) { return a.target < b.target; });
+
             cout << vertices[i] << " -> ";
             file << vertices[i] << " -> ";
-            for(auto edge : adjList[i]) {
-                // verificamos si el tren o el carro tienen datos vacíos
+
+            // iteramos sobre las aristas ordenadas para imprimir la información de cada arista
+            for (size_t j = 0; j < sortedEdges.size(); ++j) {
+                // obtenemos la arista actual
+                const auto& edge = sortedEdges[j];
+
+                // boleans para verificar si los datos de tren o carro están vacíos
                 bool trainEmpty = edge.trainTime <= 0 || edge.trainDist <= 0;
                 bool carEmpty = edge.carTime <= 0 || edge.carDist <= 0;
 
+                // construimos la cadena de salida para la arista
+                ostringstream entry;
+                entry << edge.target << " (tren ";
+                // si los datos de tren están vacíos, mostramos un guion, de lo contrario mostramos el tiempo y la distancia
                 if (trainEmpty) {
-                    cout << edge.target << " (tren - | carro " << edge.carTime << " " << edge.carDist << " km), ";
-                    file << edge.target << " (tren - | carro " << edge.carTime << " " << edge.carDist << " km), ";
-                } else if (carEmpty) {
-                    cout << edge.target << " (tren " << edge.trainTime << " " << edge.trainDist << " km | carro -), ";
-                    file << edge.target << " (tren " << edge.trainTime << " " << edge.trainDist << " km | carro -), ";
+                    entry << "-";
                 } else {
-                    cout << edge.target << " (tren " << edge.trainTime << " " << edge.trainDist << " km | carro " << edge.carTime << " " << edge.carDist << " km), ";
-                    file << edge.target << " (tren " << edge.trainTime << " " << edge.trainDist << " km | carro " << edge.carTime << " " << edge.carDist << " km), ";
+                    entry << minutesToHHMM(edge.trainTime) << " " << edge.trainDist << " km";
                 }
+
+                // agregamos los datos de carro a la cadena de salida
+                entry << " | carro ";
+                // si los datos de carro están vacíos, mostramos un guion, de lo contrario mostramos el tiempo y la distancia
+                if (carEmpty) {
+                    entry << "-";
+                } else {
+                    entry << minutesToHHMM(edge.carTime) << " " << edge.carDist << " km";
+                }
+                entry << ")";
+
+                // si no es la última arista, agregamos una coma y un espacio
+                if (j < sortedEdges.size() - 1) {
+                    entry << ", ";
+                }
+
+                // imprimimos la cadena de salida en la consola y en el archivo
+                cout << entry.str();
+                file << entry.str();
             }
+
+            cout << "\n";
+            file << "\n";
         }
     } else {
-        // si el archivo no se abrió correctamente, imprimimos un mensaje de error
         cout << "Error al abrir el archivo" << endl;
     }
 
-    // cerramos el archivo
     file.close();
 }
+
 #endif /* Graph_h */

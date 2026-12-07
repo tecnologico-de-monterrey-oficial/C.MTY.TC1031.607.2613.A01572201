@@ -275,7 +275,7 @@ int main() {
     while (getline(file, line)) {
         ++rowNumber;
 
-        // quitamos el retorno de carro si existe y verificamos si la línea está vacía
+        // Strip '\r' for Windows-formatted CSVs and skip empty lines
         if (!line.empty() && line.back() == '\r') {
             line.pop_back();
         }
@@ -283,7 +283,7 @@ int main() {
             continue;
         }
 
-        // saltamos la primera línea si es el encabezado
+        // Skip header row
         if (isFirstLine) {
             isFirstLine = false;
             if (line.rfind("City A,", 0) == 0) {
@@ -291,7 +291,7 @@ int main() {
             }
         }
 
-        // dividimos la línea en columnas usando ',' como delimitador
+        // Split CSV line into 6 columns (preserving trailing empty fields)
         vector<string> cols;
         stringstream ss(line);
         string cell;
@@ -395,6 +395,7 @@ int main() {
                 while (find(normalizedCities.begin(), normalizedCities.end(), start) == normalizedCities.end()) {
                     cout << "La ciudad de origen no existe. Ingrese otra ciudad: ";
                     getline(cin, start);
+                    start = normalize(start);
                 }
 
                 cout << "Ingrese la ciudad de destino: ";
@@ -403,6 +404,7 @@ int main() {
                 while (find(normalizedCities.begin(), normalizedCities.end(), end) == normalizedCities.end()) {
                     cout << "La ciudad de destino no existe. Ingrese otra ciudad: ";
                     getline(cin, end);
+                    end = normalize(end);
                 }
 
                 if (start == end) {
@@ -413,7 +415,7 @@ int main() {
                 cout << "La ruta mas corta y la mas rapida seran la misma? Sera mas rapido el tren o el carro? (inserte su prediccion): ";
                 getline(cin, prediction);
 
-
+                graph.DijkstraCarTime(start, end);
 
                 break;
             }
