@@ -5,7 +5,43 @@
 #include "Graph.h"
 #include "Ruta.h"
 #include "Normalize.h"
+#include "Heap.h"
 #include <fstream>
+
+// funcion para convertir tiempo en formato HH:MM a minutos
+int timeToMinutes(const string& hhmm, int fallback = 0) {
+    if (hhmm.size() < 4) return fallback;
+    try {
+        int h = stoi(hhmm.substr(0, hhmm.size() - 2));
+        int m = stoi(hhmm.substr(hhmm.size() - 2));
+        if (h < 0 || m < 0 || m > 59) return fallback;
+        return h * 60 + m;
+    } catch (...) {
+        return fallback;
+    }
+}
+
+Graph<string> createGraph(const vector<Ruta>& rutas, const vector<string>& uniqueCities) {
+    Graph<string> graph;
+
+    // agremamos los vertices al grafo
+    for (const auto& city : uniqueCities) {
+        graph.addVertex(city);
+    }
+
+    // agregamos las aristas al grafo
+    for (const auto& ruta : rutas) {
+        int tDist = ruta.distTrain;
+        int cDist = ruta.distCar;
+        int tTime = ruta.timeTrain.empty() ? 0 : timeToMinutes(ruta.timeTrain, 0);
+        int cTime = ruta.timeCar.empty()   ? 0 : timeToMinutes(ruta.timeCar, 0);
+
+        Edge edge(ruta.origin, ruta.destiny, tDist, cDist, tTime, cTime);
+        graph.addEdge(edge);
+    }
+
+    return graph;
+}
 
 void generateFile(const string& fileName, const vector<string>& cities) {
     // creamos un archivo con el nombre fileName
@@ -54,6 +90,20 @@ bool positiveInt(const string& s, int& outVal) {
         return false;
     }
 }
+
+struct CitySortItem {
+    string original;
+    string normalized;
+};
+
+struct CityCompareAsc {
+    bool operator()(const CitySortItem& a, const CitySortItem& b) const {
+        if (a.normalized != b.normalized) {
+            return a.normalized < b.normalized;
+        }
+        return a.original < b.original;
+    }
+};
 
 // Valida una fila del CSV (6 columnas) y llena un objeto Ruta
 bool validateRutaObject(vector<string>& col, Ruta& obj, string& reason, Encadenamiento& hash) {
@@ -167,13 +217,13 @@ bool validateRutaObject(vector<string>& col, Ruta& obj, string& reason, Encadena
     };
 
     // Llenar el objeto Ruta
-    obj.origin = originStr;
-    obj.destiny = destinyStr;
+    obj.origin = normalize(originStr);
+    obj.destiny = normalize(destinyStr);
     obj.timeTrain = timeTrainStr.empty() ? "" : obj.arrangeTime(timeTrainStr);
     obj.distTrain = dTrain;
     obj.timeCar = timeCarStr.empty() ? "" : obj.arrangeTime(timeCarStr);
     obj.distCar = dCar;
-    obj.key = originStr + "-" + destinyStr;
+    obj.key = key;
 
     // si todas las validaciones pasaron, retornamos true
     return true;
@@ -225,7 +275,7 @@ int main() {
     while (getline(file, line)) {
         ++rowNumber;
 
-        // Strip '\r' for Windows-formatted CSVs and skip empty lines
+        // quitamos el retorno de carro si existe y verificamos si la línea está vacía
         if (!line.empty() && line.back() == '\r') {
             line.pop_back();
         }
@@ -233,7 +283,7 @@ int main() {
             continue;
         }
 
-        // Skip header row
+        // saltamos la primera línea si es el encabezado
         if (isFirstLine) {
             isFirstLine = false;
             if (line.rfind("City A,", 0) == 0) {
@@ -241,7 +291,7 @@ int main() {
             }
         }
 
-        // Split CSV line into 6 columns (preserving trailing empty fields)
+        // dividimos la línea en columnas usando ',' como delimitador
         vector<string> cols;
         stringstream ss(line);
         string cell;
@@ -265,6 +315,7 @@ int main() {
 
     file.close();
 
+    Graph<string> graph = createGraph(rutas, normalizedCities);
 
     int option = -1;
     while (option != 5) {
@@ -278,12 +329,35 @@ int main() {
         cin.ignore(); // Ignoramos el salto de línea pendiente en el buffer
 
         switch (option) {
-            case 1:
+            case 1: {
+                vector<CitySortItem> sortedCities;
+                sortedCities.reserve(ogCities.size());
+                for (size_t i = 0; i < ogCities.size(); ++i) {
+                    sortedCities.push_back({ogCities[i], normalizedCities[i]});
+                }
 
+                Heap<CitySortItem, CityCompareAsc> cityHeap(CityCompareAsc{});
+                cityHeap.heapSort(sortedCities, CityCompareAsc{});
+
+                vector<string> cityOutputLines;
+                cityOutputLines.reserve(sortedCities.size());
+
+                cout << "\nCiudades ordenadas alfabeticamente:\n";
+                for (const auto& item : sortedCities) {
+                    cout << item.original << " (" << item.normalized << ")\n";
+                    cityOutputLines.push_back(item.original);
+                }
+
+                generateFile(outputFile1, cityOutputLines);
                 break;
-            case 2:
-                // Implementar la opción 2
+            }
+            
+            case 2: {
+                graph.generateAdjFile(outputFile2);
+                hash.stats();
                 break;
+            }
+
             case 3: {
                 string start;
 
@@ -292,6 +366,7 @@ int main() {
                 getline(cin, start);
 
                 // si la ciudad de origen no existe, pedimos que ingrese otra ciudad
+                start = normalize(start);
                 while (find(normalizedCities.begin(), normalizedCities.end(), start) == normalizedCities.end()) {
                     cout << "La ciudad de origen no existe. Ingrese otra ciudad: ";
                     getline(cin, start);
