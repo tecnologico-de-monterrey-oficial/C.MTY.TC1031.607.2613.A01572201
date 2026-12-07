@@ -1,16 +1,40 @@
 // Daniel Gómez Guerrero
 // A01572201
 
-#include "Ruta.h"
 #include "Encadenamiento.h"
 #include "Graph.h"
+#include "GraphM.h"
+#include "Ruta.h"
+#include "Normalize.h"
+#include <fstream>
+
+void generateFile(const string& fileName, const vector<string>& cities) {
+    // creamos un archivo con el nombre fileName
+    ofstream file;
+
+    // abrimos el archivo en modo escritura y truncado
+    file.open(fileName, ofstream::out | fstream::trunc);
+
+    // si el archivo se abrió correctamente, escribimos los logs en el archivo
+    if (file.is_open()) {
+        // iteramos desde inicio hasta fin
+        for(int i = 0; i < cities.size(); i++){
+            file << cities[i] << "\n";
+        }
+    } else {
+        // si el archivo no se abrió correctamente, imprimimos un mensaje de error
+        cout << "Error al abrir el archivo" << endl;
+    }
+
+    // cerramos el archivo
+    file.close();
+}
 
 struct invalidRuta {
     size_t position;
     string reason;
 };
 
-// función para recortar espacios en blanco al inicio y al final de un string
 string trimStr(const string& s) {
     size_t i = 0;
     while (i < s.size() && isspace(s[i])) i++;
@@ -19,7 +43,6 @@ string trimStr(const string& s) {
     return s.substr(i, j - i);
 }
 
-// valida si un string representa un entero positivo y lo asigna a outVal
 bool positiveInt(const string& s, int& outVal) {
     if (s.empty()) return false;
     for (char c : s) {
@@ -34,7 +57,7 @@ bool positiveInt(const string& s, int& outVal) {
 }
 
 // Valida una fila del CSV (6 columnas) y llena un objeto Ruta
-bool validateRutaObject(vector<string>& col, Ruta& obj, string& reason) {
+bool validateRutaObject(vector<string>& col, Ruta& obj, string& reason, Encadenamiento& hash) {
     if (col.size() != 6) {
         reason = "Número de campos inválido: " + to_string(col.size());
         return false;
@@ -88,7 +111,7 @@ bool validateRutaObject(vector<string>& col, Ruta& obj, string& reason) {
             tParts.push_back(trimStr(seg));
         }
 
-        if (tParts.size() != 2 || tParts[0].empty() || tParts[1].empty() != 2) {
+        if (tParts.size() != 2 || tParts[0].empty() || tParts[1].empty()) {
             reason = "Hora invalida en '" + campo + "': '" + timeStr + "'";
             return false;
         }
@@ -135,6 +158,15 @@ bool validateRutaObject(vector<string>& col, Ruta& obj, string& reason) {
         }
     }
 
+    // Validamos que la ruta (origen->destino sea unica)
+    string key = normalize(originStr) + "->" + normalize(destinyStr);
+    if(!hash.search(key).first){
+        hash.insert(key, 0);
+    } else {
+        reason = "Ruta duplicada (origen -> destino ya existe): '" + originStr + " -> " + destinyStr + "'";
+        return false;
+    };
+
     // Llenar el objeto Ruta
     obj.origin = originStr;
     obj.destiny = destinyStr;
@@ -149,5 +181,178 @@ bool validateRutaObject(vector<string>& col, Ruta& obj, string& reason) {
 }
 
 int main() {
-    
+    // abrimos el archivo CSV
+    string filename = "EuropeCities2026.csv";
+    ifstream file(filename);
+
+    if (!file.is_open()) {
+        cerr << "Error: could not open file '" << filename << "'\n";
+        return 1;
+    }
+
+    // definir archivos de salida
+    string outputFile1 = "output602-1.out";
+    string outputFile2 = "output602-2.out";
+    string outputFile3 = "output602-3.out";
+    string outputFile4 = "output602-4.out";
+
+    // inicializamos los vectores para almacenar rutas válidas e inválidas
+    vector<Ruta> rutas;
+    vector<invalidRuta> invalidRutas;
+
+    // inicializamos hash table para almacenar ciudades únicas
+    Encadenamiento hash(11);
+
+    // inicializamos vectores para almacenar las ciudades originales y normalizadas
+    vector<string> ogCities;
+    vector<string> normalizedCities;
+
+    // inicializamos vector para almacenar las rutas válidas
+    vector<string> bfsVector;
+    vector<string> dfsVector;
+
+    // Leemos el archivo
+    string line;
+    size_t rowNumber = 0;
+    bool isFirstLine = true;
+
+    auto addUniqueCity = [&](const string& city) {
+        if (find(ogCities.begin(), ogCities.end(), city) == ogCities.end()) {
+            ogCities.push_back(city);
+            normalizedCities.push_back(normalize(city));
+        }
+    };
+
+    while (getline(file, line)) {
+        ++rowNumber;
+
+        // Strip '\r' for Windows-formatted CSVs and skip empty lines
+        if (!line.empty() && line.back() == '\r') {
+            line.pop_back();
+        }
+        if (trimStr(line).empty()) {
+            continue;
+        }
+
+        // Skip header row
+        if (isFirstLine) {
+            isFirstLine = false;
+            if (line.rfind("City A,", 0) == 0) {
+                continue;
+            }
+        }
+
+        // Split CSV line into 6 columns (preserving trailing empty fields)
+        vector<string> cols;
+        stringstream ss(line);
+        string cell;
+        while (getline(ss, cell, ',')) {
+            cols.push_back(cell);
+        }
+        if (!line.empty() && line.back() == ',') {
+            cols.push_back("");
+        }
+
+        Ruta rutaObj;
+        string reason;
+        if (validateRutaObject(cols, rutaObj, reason, hash)) {
+            rutas.push_back(rutaObj);
+            addUniqueCity(rutaObj.origin);
+            addUniqueCity(rutaObj.destiny);
+        } else {
+            invalidRutas.push_back({rowNumber, reason});
+        }
+    }
+
+    file.close();
+
+
+    int option = -1;
+    while (option != 5) {
+        cout << "\nQue accion desea realizar?" << endl;
+        cout << "1. Ciudades en orden alfabetico." << endl;
+        cout << "2. Lista de adyacencias." << endl;
+        cout << "3. Recorridos del grafo." << endl;
+        cout << "4. Rutas entre dos ciudades." << endl;
+        cout << "5. Salir." << endl;
+        cin >> option;
+        cin.ignore(); // Ignoramos el salto de línea pendiente en el buffer
+
+        switch (option) {
+            case 1:
+
+                break;
+            case 2:
+                // Implementar la opción 2
+                break;
+            case 3: {
+                string start;
+
+                // pidemos al usuario que ingrese las ciudades de origen
+                cout << "Ingrese la ciudad de origen: ";
+                getline(cin, start);
+
+                // si la ciudad de origen no existe, pedimos que ingrese otra ciudad
+                while (find(normalizedCities.begin(), normalizedCities.end(), start) == normalizedCities.end()) {
+                    cout << "La ciudad de origen no existe. Ingrese otra ciudad: ";
+                    getline(cin, start);
+                }
+
+                try{
+                    // realizamos el recorrido BFS y DFS desde la ciudad de inicio
+                    bfsVector = graph.BFS(start);
+                    generateFile(outputFile3, bfsVector);
+                    dfsVector = graph.DFS(start);
+                    generateFile(outputFile4, dfsVector);
+                } catch(exception& e){
+                    cout << e.what() << '\n';
+                }
+
+                break;
+            }
+
+            case 4: {
+                string start, end, prediction;
+
+                // pidemos al usuario que ingrese las ciudades de origen y destino
+                cout << "Ingrese la ciudad de origen: ";
+                getline(cin, start);
+                // si la ciudad de origen no existe, pedimos que ingrese otra ciudad
+                while (find(normalizedCities.begin(), normalizedCities.end(), start) == normalizedCities.end()) {
+                    cout << "La ciudad de origen no existe. Ingrese otra ciudad: ";
+                    getline(cin, start);
+                }
+
+                cout << "Ingrese la ciudad de destino: ";
+                getline(cin, end);
+                // si la ciudad de destino no existe, pedimos que ingrese otra ciudad
+                while (find(normalizedCities.begin(), normalizedCities.end(), end) == normalizedCities.end()) {
+                    cout << "La ciudad de destino no existe. Ingrese otra ciudad: ";
+                    getline(cin, end);
+                }
+
+                if (start == end) {
+                    cout << "La ciudad de origen y destino no pueden ser iguales." << endl;
+                    break;
+                }
+
+                cout << "La ruta mas corta y la mas rapida seran la misma? Sera mas rapido el tren o el carro? (inserte su prediccion): ";
+                getline(cin, prediction);
+
+
+
+                break;
+            }
+
+            case 5:
+                // salimos del programa
+                cout << "Saliendo del programa..." << endl;
+                return 0;
+
+            default: 
+                cout << "Opcion no valida. Intente de nuevo." << endl;
+                option = -1; // reiniciamos la opción para que el ciclo continue
+                break;
+        }
+    }
 }
