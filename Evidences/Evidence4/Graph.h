@@ -16,6 +16,7 @@
 #include "Heap.h"
 #include "Edge.h"
 #include <fstream>
+#include <iomanip>
 using namespace std;
 
 template <typename T>
@@ -25,6 +26,16 @@ private:
     vector<vector<Edge>> adjList;
     vector<string> buildTraversal(vector<bool>& visited, vector<string>& order);
     int findVertex(T vertex);
+
+    struct DijkstraInfo {
+        bool reachable = false;
+        int total = INT_MAX;
+        int routes = 0;
+        vector<T> path;
+    };
+
+    template <typename WeightFn>
+    DijkstraInfo runDijkstra(T origin, T dest, bool hasDest, bool isTime, const string& label, WeightFn getWeight);
 public:
     Graph() {};
     void addVertex(T vertex);
@@ -35,11 +46,12 @@ public:
     void printCar();
     vector<string> BFS(T vertex);
     vector<string> DFS(T vertex);
-    void DijkstraTrainDist(T vertex);
-    void DijkstraTrainTime(T vertex);
-    void DijkstraCarDist(T vertex);
-    void DijkstraCarTime(T vertex);
+    void DijkstraTrainDist(T vertex, T dest = T());
+    void DijkstraTrainTime(T vertex, T dest = T());
+    void DijkstraCarDist(T vertex, T dest = T());
+    void DijkstraCarTime(T vertex, T dest = T());
     void generateAdjFile(const string& fileName);
+    
 };
 
 template <typename T>
@@ -210,225 +222,148 @@ vector<string> Graph<T>::DFS(T vertex) {
 }
 
 template <typename T>
-void Graph<T>::DijkstraTrainDist(T vertex) {
-    // Encuentra el índice del vértice inicial
+template <typename WeightFn>
+typename Graph<T>::DijkstraInfo Graph<T>::runDijkstra(
+    T vertex, T dest, bool hasDest, bool isTime, const string& label, WeightFn getWeight) {
+    DijkstraInfo info;
     int index = findVertex(vertex);
-    // Si el vértice no existe, lanza una excepción
     if (index == -1) {
         throw invalid_argument("El vertice no existe");
     }
 
-    // Inicializa un vector de distancias con valores infinitos y establece la distancia del vértice inicial a 0
-    vector<int> distances(vertices.size(), INT_MAX);
-    distances[index] = 0;
+    int destIndex = hasDest ? findVertex(dest) : -1;
+    if (hasDest && destIndex == -1) {
+        throw invalid_argument("El vertice destino no existe");
+    }
 
-    // Crea un min-heap para almacenar los vértices y sus distancias
+    size_t n = vertices.size();
+    vector<int> distances(n, INT_MAX);
+    vector<int> parent(n, -1);
+    vector<int> routeCount(n, 0);
+
+    distances[index] = 0;
+    routeCount[index] = 1;
+
     Heap<pair<int, int>, greater<pair<int, int>>> minHeap;
     minHeap.push({0, index});
 
-    // Mientras el heap no esté vacío, continúa explorando
     while (!minHeap.empty()) {
-        // Obtiene y extrae el vértice con la distancia más corta del heap
         pair<int, int> current = minHeap.pop();
-        // Obtiene la distancia actual del vértice
         int currentDistance = current.first;
         int currentIndex = current.second;
 
-        // Si la distancia actual es mayor que la distancia almacenada, continúa con el siguiente vértice
         if (currentDistance > distances[currentIndex]) {
             continue;
         }
 
-        // Explora los vecinos del vértice actual
-        for (auto neighbor : adjList[currentIndex]) {
-            // Calcula la distancia desde el vértice inicial hasta el vecino a través del vértice actual
+        for (const auto& neighbor : adjList[currentIndex]) {
+            int w = getWeight(neighbor);
+            if (w <= 0) continue; // ignora modos sin dato o inválidos
+
             int neighborIndex = findVertex(neighbor.target);
-            if (neighborIndex == -1) {
-                continue;
-            }
+            if (neighborIndex == -1) continue;
 
-            if (currentDistance != INT_MAX && currentDistance + neighbor.trainDist < distances[neighborIndex]) {
-                // Si la nueva distancia es menor que la distancia almacenada, actualiza la distancia y agrega el vecino al heap
-                distances[neighborIndex] = currentDistance + neighbor.trainDist;
-                minHeap.push({distances[neighborIndex], neighborIndex});
+            if (currentDistance != INT_MAX) {
+                int newDist = currentDistance + w;
+                if (newDist < distances[neighborIndex]) {
+                    distances[neighborIndex] = newDist;
+                    parent[neighborIndex] = currentIndex;
+                    routeCount[neighborIndex] = routeCount[currentIndex];
+                    minHeap.push({newDist, neighborIndex});
+                } else if (newDist == distances[neighborIndex]) {
+                    routeCount[neighborIndex] += routeCount[currentIndex];
+                }
             }
         }
     }
 
-    cout << "Distancias desde el vertice " << vertex << ":" << endl;
-    // Imprime las distancias desde el vértice inicial a todos los demás vértices
-    for (size_t i = 0; i < vertices.size(); ++i) {
-        cout << vertices[i] << ": ";
-        if (distances[i] == INT_MAX) {
-            cout << "infinito" << endl;
-        } else {
-            cout << distances[i] << endl;
+    if (!hasDest) {
+        cout << "Distancias desde el vertice " << vertex << ":" << endl;
+        for (size_t i = 0; i < n; ++i) {
+            cout << vertices[i] << ": ";
+            if (distances[i] == INT_MAX) {
+                cout << "infinito" << endl;
+            } else if (isTime) {
+                cout << (distances[i] / 60) << ":" << setw(2) << setfill('0') << (distances[i] % 60) << endl;
+            } else {
+                cout << distances[i] << " km" << endl;
+            }
         }
+        return info;
     }
+
+    cout << "\n[" << label << "] " << vertex << " -> " << dest << endl;
+    if (distances[destIndex] == INT_MAX) {
+        cout << "No hay ruta disponible. Rutas posibles: 0" << endl;
+        return info;
+    }
+
+    for (int curr = destIndex; curr != -1; curr = parent[curr]) {
+        info.path.push_back(vertices[curr]);
+    }
+    reverse(info.path.begin(), info.path.end());
+    info.reachable = true;
+    info.total = distances[destIndex];
+    info.routes = routeCount[destIndex];
+
+    cout << "Ruta: ";
+    for (size_t i = 0; i < info.path.size(); ++i) {
+        if (i > 0) cout << " -> ";
+        cout << info.path[i];
+    }
+    cout << endl;
+
+    if (isTime) {
+        cout << "Total: " << (info.total / 60) << ":" << setw(2) << setfill('0') << (info.total % 60) << " h:mm" << endl;
+    } else {
+        cout << "Total: " << info.total << " km" << endl;
+    }
+    cout << "Rutas posibles: " << info.routes << endl;
+
+    return info;
 }
 
 template <typename T>
-void Graph<T>::DijkstraTrainTime(T vertex) {
-    // Encuentra el índice del vértice inicial
-    int index = findVertex(vertex);
-    // Si el vértice no existe, lanza una excepción
-    if (index == -1) {
-        throw invalid_argument("El vertice no existe");
-    }
-
-    // Inicializa un vector de distancias con valores infinitos y establece la distancia del vértice inicial a 0
-    vector<int> distances(vertices.size(), INT_MAX);
-    distances[index] = 0;
-
-    // Crea un min-heap para almacenar los vértices y sus distancias
-    Heap<pair<int, int>, greater<pair<int, int>>> minHeap;
-    minHeap.push({0, index});
-
-    // Mientras el heap no esté vacío, continúa explorando
-    while (!minHeap.empty()) {
-        // Obtiene y extrae el vértice con la distancia más corta del heap
-        pair<int, int> current = minHeap.pop();
-        // Obtiene la distancia actual del vértice
-        int currentDistance = current.first;
-        int currentIndex = current.second;
-
-        // Si la distancia actual es mayor que la distancia almacenada, continúa con el siguiente vértice
-        if (currentDistance > distances[currentIndex]) {
-            continue;
-        }
-
-        // Explora los vecinos del vértice actual
-        for (auto neighbor : adjList[currentIndex]) {
-            // Calcula la distancia desde el vértice inicial hasta el vecino a través del vértice actual
-            int neighborIndex = findVertex(neighbor.target);
-            if (neighborIndex == -1) {
-                continue;
-            }
-
-            if (currentDistance != INT_MAX && currentDistance + neighbor.trainTime < distances[neighborIndex]) {
-                // Si la nueva distancia es menor que la distancia almacenada, actualiza la distancia y agrega el vecino al heap
-                distances[neighborIndex] = currentDistance + neighbor.trainTime;
-                minHeap.push({distances[neighborIndex], neighborIndex});
-            }
-        }
-    }
-
-    cout << "Distancias desde el vertice " << vertex << ":" << endl;
-    // Imprime las distancias desde el vértice inicial a todos los demás vértices
-    for (size_t i = 0; i < vertices.size(); ++i) {
-        cout << vertices[i] << ": ";
-        if (distances[i] == INT_MAX) {
-            cout << "infinito" << endl;
-        } else {
-            cout << distances[i] << endl;
-        }
-    }
+void Graph<T>::DijkstraTrainDist(T vertex, T dest) {
+    runDijkstra(vertex, dest, dest != T(), false, "Tren - Distancia",
+                [](const Edge& e) { return e.trainDist; });
 }
 
-
 template <typename T>
-void Graph<T>::DijkstraCarDist(T vertex) {
-    // Encuentra el índice del vértice inicial
-    int index = findVertex(vertex);
-    // Si el vértice no existe, lanza una excepción
-    if (index == -1) {
-        throw invalid_argument("El vertice no existe");
-    }
-
-    // Inicializa un vector de distancias con valores infinitos y establece la distancia del vértice inicial a 0
-    vector<int> distances(vertices.size(), INT_MAX);
-    distances[index] = 0;
-
-    // Crea un min-heap para almacenar los vértices y sus distancias
-    Heap<pair<int, int>, greater<pair<int, int>>> minHeap;
-    minHeap.push({0, index});
-
-    // Mientras el heap no esté vacío, continúa explorando
-    while (!minHeap.empty()) {
-        // Obtiene y extrae el vértice con la distancia más corta del heap
-        pair<int, int> current = minHeap.pop();
-        // Obtiene la distancia actual del vértice
-        int currentDistance = current.first;
-        int currentIndex = current.second;
-
-        // Si la distancia actual es mayor que la distancia almacenada, continúa con el siguiente vértice
-        if (currentDistance > distances[currentIndex]) {
-            continue;
-        }
-
-        // Explora los vecinos del vértice actual
-        for (auto neighbor : adjList[currentIndex]) {
-            // Calcula la distancia desde el vértice inicial hasta el vecino a través del vértice actual
-            int neighborIndex = findVertex(neighbor.target);
-            if (neighborIndex == -1) {
-                continue;
-            }
-
-            if (currentDistance != INT_MAX && currentDistance + neighbor.carDist < distances[neighborIndex]) {
-                // Si la nueva distancia es menor que la distancia almacenada, actualiza la distancia y agrega el vecino al heap
-                distances[neighborIndex] = currentDistance + neighbor.carDist;
-                minHeap.push({distances[neighborIndex], neighborIndex});
-            }
-        }
-    }
+void Graph<T>::DijkstraTrainTime(T vertex, T dest) {
+    runDijkstra(vertex, dest, dest != T(), true, "Tren - Tiempo",
+                [](const Edge& e) { return e.trainTime; });
 }
 
+template <typename T>
+void Graph<T>::DijkstraCarDist(T vertex, T dest) {
+    runDijkstra(vertex, dest, dest != T(), false, "Carro - Distancia",
+                [](const Edge& e) { return e.carDist; });
+}
 
 template <typename T>
-void Graph<T>::DijkstraCarDist(T vertex) {
-    // Encuentra el índice del vértice inicial
-    int index = findVertex(vertex);
-    // Si el vértice no existe, lanza una excepción
-    if (index == -1) {
-        throw invalid_argument("El vertice no existe");
-    }
+void Graph<T>::DijkstraCarTime(T vertex, T dest) {
+    auto tDist = runDijkstra(vertex, dest, dest != T(), false, "Tren - Distancia",
+                             [](const Edge& e) { return e.trainDist; });
+    auto tTime = runDijkstra(vertex, dest, dest != T(), true, "Tren - Tiempo",
+                             [](const Edge& e) { return e.trainTime; });
+    auto cDist = runDijkstra(vertex, dest, dest != T(), false, "Carro - Distancia",
+                             [](const Edge& e) { return e.carDist; });
+    auto cTime = runDijkstra(vertex, dest, dest != T(), true, "Carro - Tiempo",
+                             [](const Edge& e) { return e.carTime; });
 
-    // Inicializa un vector de distancias con valores infinitos y establece la distancia del vértice inicial a 0
-    vector<int> distances(vertices.size(), INT_MAX);
-    distances[index] = 0;
-
-    // Crea un min-heap para almacenar los vértices y sus distancias
-    Heap<pair<int, int>, greater<pair<int, int>>> minHeap;
-    minHeap.push({0, index});
-
-    // Mientras el heap no esté vacío, continúa explorando
-    while (!minHeap.empty()) {
-        // Obtiene y extrae el vértice con la distancia más corta del heap
-        pair<int, int> current = minHeap.pop();
-        // Obtiene la distancia actual del vértice
-        int currentDistance = current.first;
-        int currentIndex = current.second;
-
-        // Si la distancia actual es mayor que la distancia almacenada, continúa con el siguiente vértice
-        if (currentDistance > distances[currentIndex]) {
-            continue;
-        }
-
-        // Explora los vecinos del vértice actual
-        for (auto neighbor : adjList[currentIndex]) {
-            // Calcula la distancia desde el vértice inicial hasta el vecino a través del vértice actual
-            int neighborIndex = findVertex(neighbor.target);
-            if (neighborIndex == -1) {
-                continue;
-            }
-
-            if (currentDistance != INT_MAX && currentDistance + neighbor.carTime < distances[neighborIndex]) {
-                // Si la nueva distancia es menor que la distancia almacenada, actualiza la distancia y agrega el vecino al heap
-                distances[neighborIndex] = currentDistance + neighbor.carTime;
-                minHeap.push({distances[neighborIndex], neighborIndex});
-            }
-        }
-    }
-
-    cout << "Distancias desde el vertice " << vertex << ":" << endl;
-    // Imprime las distancias desde el vértice inicial a todos los demás vértices
-    for (size_t i = 0; i < vertices.size(); ++i) {
-        cout << vertices[i] << ": ";
-        if (distances[i] == INT_MAX) {
-            cout << "infinito" << endl;
-        } else {
-            cout << distances[i] << endl;
-        }
+    if (dest != T()) {
+        cout << "\nComparacion Tren vs Carro (" << vertex << " -> " << dest << "):" << endl;
+        cout << "Tiempo: "
+             << ((!tTime.reachable || !cTime.reachable || tTime.path != cTime.path || tTime.total != cTime.total)
+                     ? "Diferente"
+                     : "Igual")
+             << endl;
+        cout << "Distancia: "
+             << ((!tDist.reachable || !cDist.reachable || tDist.path != cDist.path || tDist.total != cDist.total)
+                     ? "Diferente"
+                     : "Igual")
+             << endl;
     }
 }
 
@@ -460,91 +395,43 @@ void Graph<T>::printTrain() {
     }
 }
 
-// funcion para convertir minutos a formato HH:MM
-string minutesToHHMM(int totalMinutes) {
-    int h = totalMinutes / 60;
-    int m = totalMinutes % 60;
-    ostringstream oss;
-    oss << h << ":" << (m < 10 ? "0" : "") << m;
-    return oss.str();
-}
-
 template <typename T>
 void Graph<T>::generateAdjFile(const string& fileName) {
+    // creamos un archivo con el nombre fileName
     ofstream file;
+
+    // abrimos el archivo en modo escritura y truncado
     file.open(fileName, ofstream::out | fstream::trunc);
 
+    // si el archivo se abrió correctamente, escribimos los logs en el archivo
     if (file.is_open()) {
-        // ordenamos los vértices alfabéticamente y obtenemos sus índices
-        vector<size_t> sortedCityIndices(vertices.size());
-        for (size_t i = 0; i < vertices.size(); ++i) {
-            sortedCityIndices[i] = i;
-        }
-
-        // ordenamos los índices de las ciudades según el nombre de la ciudad
-        sort(sortedCityIndices.begin(), sortedCityIndices.end(),
-             [this](size_t a, size_t b) { return vertices[a] < vertices[b]; });
-
-        // iteramos sobre los índices ordenados para imprimir las ciudades y sus aristas
-        for (size_t idxPos = 0; idxPos < sortedCityIndices.size(); ++idxPos) {
-            // obtenemos el índice original de la ciudad ordenada
-            size_t i = sortedCityIndices[idxPos];
-
-            // ordenamos las aristas por el nombre del destino
-            vector<Edge> sortedEdges = adjList[i];
-            sort(sortedEdges.begin(), sortedEdges.end(),
-                 [](const Edge& a, const Edge& b) { return a.target < b.target; });
-
+        // iteramos desde inicio hasta fin
+        for(int i = 0; i < adjList.size(); i++){
             cout << vertices[i] << " -> ";
             file << vertices[i] << " -> ";
-
-            // iteramos sobre las aristas ordenadas para imprimir la información de cada arista
-            for (size_t j = 0; j < sortedEdges.size(); ++j) {
-                // obtenemos la arista actual
-                const auto& edge = sortedEdges[j];
-            
-                // boleans para verificar si los datos de tren o carro están vacíos
+            for(auto edge : adjList[i]) {
+                // verificamos si el tren o el carro tienen datos vacíos
                 bool trainEmpty = edge.trainTime <= 0 || edge.trainDist <= 0;
                 bool carEmpty = edge.carTime <= 0 || edge.carDist <= 0;
 
-                // construimos la cadena de salida para la arista
-                ostringstream entry;
-                entry << edge.target << " (tren ";
-                // si los datos de tren están vacíos, mostramos un guion, de lo contrario mostramos el tiempo y la distancia
                 if (trainEmpty) {
-                    entry << "-";
+                    cout << edge.target << " (tren - | carro " << edge.carTime << " " << edge.carDist << " km), ";
+                    file << edge.target << " (tren - | carro " << edge.carTime << " " << edge.carDist << " km), ";
+                } else if (carEmpty) {
+                    cout << edge.target << " (tren " << edge.trainTime << " " << edge.trainDist << " km | carro -), ";
+                    file << edge.target << " (tren " << edge.trainTime << " " << edge.trainDist << " km | carro -), ";
                 } else {
-                    entry << minutesToHHMM(edge.trainTime) << " " << edge.trainDist << " km";
+                    cout << edge.target << " (tren " << edge.trainTime << " " << edge.trainDist << " km | carro " << edge.carTime << " " << edge.carDist << " km), ";
+                    file << edge.target << " (tren " << edge.trainTime << " " << edge.trainDist << " km | carro " << edge.carTime << " " << edge.carDist << " km), ";
                 }
-
-                // agregamos los datos de carro a la cadena de salida
-                entry << " | carro ";
-                // si los datos de carro están vacíos, mostramos un guion, de lo contrario mostramos el tiempo y la distancia
-                if (carEmpty) {
-                    entry << "-";
-                } else {
-                    entry << minutesToHHMM(edge.carTime) << " " << edge.carDist << " km";
-                }
-                entry << ")";
-
-                // si no es la última arista, agregamos una coma y un espacio
-                if (j < sortedEdges.size() - 1) {
-                    entry << ", ";
-                }
-
-                // imprimimos la cadena de salida en la consola y en el archivo
-                cout << entry.str();
-                file << entry.str();
             }
-
-            cout << "\n";
-            file << "\n";
         }
     } else {
+        // si el archivo no se abrió correctamente, imprimimos un mensaje de error
         cout << "Error al abrir el archivo" << endl;
     }
 
+    // cerramos el archivo
     file.close();
 }
-
 #endif /* Graph_h */
