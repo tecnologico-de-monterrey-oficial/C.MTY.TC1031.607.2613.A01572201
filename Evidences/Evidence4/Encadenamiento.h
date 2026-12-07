@@ -6,7 +6,6 @@
 
 #include <iostream>
 #include <vector>
-#include <list>
 #include <string>
 using namespace std;
 
@@ -16,18 +15,17 @@ class Encadenamiento {
         int count = 0;
         int comparisons = 0;
         int rehashes = 0;
-        int largestList = 0;
+        int largestvector = 0;
         int base = 31;
-        vector<list<string>> table;
+        vector<vector<pair<string, int>>> table;
 
         bool isPrime(int n);
         int nextPrime(int start);
         int hashFunction(string data);
         void rehash(int newSize);
-        
     public:
         Encadenamiento(int cm);
-        bool insert(string data);
+        bool insert(string data, int value);
         pair<bool, int> search(string data);
         void remove(string data);
         void stats();
@@ -36,14 +34,14 @@ class Encadenamiento {
 
 Encadenamiento::Encadenamiento(int cm) {
     m = cm > 0 ? cm : 1;
-    table.assign(m, list<string>());
+    table.assign(m, vector<pair<string, int>>());
 }
 
 int Encadenamiento::hashFunction(string data) {
     long long hash = 0;
     for (unsigned char c : data) {
-        // valor ASCII con a = 1
-        int val = c - 'a' + 1;
+        // valor ASCII
+        int val = c;
         hash = (hash * base + val) % m;
     }
     return hash;
@@ -73,37 +71,35 @@ int Encadenamiento::nextPrime(int start) {
 void Encadenamiento::rehash(int newSize) {
     // guarda lo existente
     int oldSize = m;
-    vector<list<string>> oldTable = move(table);
+    vector<vector<pair<string, int>>> oldTable = move(table);
 
     // usa el primo mas cercano >= 2*m 
     m = nextPrime(newSize);
     // reinicia la cuenta
     count = 0;
     // crea la tabla de nuevo
-    table.assign(m, list<string>());
+    table.assign(m, vector<pair<string, int>>());
 
     // reasigna los elementos de la tabla
     for (int i = 0; i < oldSize; ++i) {
-        for (const string& item : oldTable[i]) {
-            insert(item);
+        for (const auto& item : oldTable[i]) {
+            insert(item.first, item.second);
         }
     }
 
     rehashes++;
 }
 
-bool Encadenamiento::insert(string data) {
+bool Encadenamiento::insert(string data, int value) {
     // obtiene el indice de la llave
     int index = hashFunction(data);
 
-    for (string actual : table[index]) {
+    for (const auto& actual : table[index]) {
         // rechaza matriculas repetidas
-        if (actual == data) {
+        if (actual.first == data) {
             return false;
         }
     }
-
-    int listSize = table[index].size();
 
     // rehash cuando a = n/m supera 0.75
     if (static_cast<double>(count + 1) / m > 0.75) {
@@ -112,10 +108,11 @@ bool Encadenamiento::insert(string data) {
     }
 
     // pone la llave en el indice establecido
-    table[index].push_back(data);
+    table[index].push_back({data, value});
 
     // actualiza valores para estadisticas
-    if(listSize > largestList) largestList = listSize;
+    int vectorSize = table[index].size();
+    if(vectorSize > largestvector) largestvector = vectorSize;
     count++;
 
     return true;
@@ -125,32 +122,32 @@ pair<bool, int> Encadenamiento::search(string data) {
     comparisons = 0;
     // obtiene el indice de la llave
     int index = hashFunction(data);
-    // si la lista esta vacia, regresa false y 0 comparaciones
+    // si la vectora esta vacia, regresa false y 0 comparaciones
     if (table[index].empty()) {
         return {false, comparisons};
     }
     // busca la llave en el indice establecido
-    for (string actual : table[index]) {
+    for (const auto& actual : table[index]) {
         // aumenta el numero de comparaciones
         comparisons++;
-        if (actual == data) {
+        if (actual.first == data) {
             // si se encuentra, regresa true y el numero de comparaciones hechas
-            return {true, comparisons};
+            return {true, actual.second};
         }
     }
     // si no se encuentra, regresa false y el numero de comparaciones hechas
-    return {false, comparisons};
+    return {false, -1};
 }
 
 void Encadenamiento::remove(string data) {
-    count--;
     // obtiene el indice de la llave
     int index = hashFunction(data);
     // busca la llave en el indice establecido
     for (auto l = table[index].begin(); l != table[index].end(); ++l) {
-        if (*l == data) {
+        if (l->first == data) {
             // si se encuentra, la elimina
             table[index].erase(l);
+            count--;
             return;
         }
     }
@@ -164,7 +161,7 @@ void Encadenamiento::stats() {
     cout << "n: " << count << endl;
     cout << "a: " << (double)count/m << endl;
     cout << "Casillas Vacias: " << m - count << endl;
-    cout << "Lista Mas Larga: " << largestList << endl;
+    cout << "vectora Mas Larga: " << largestvector << endl;
     cout << "Numero de Rehashes: " << rehashes << endl;
     cout << endl;
 }
@@ -172,15 +169,9 @@ void Encadenamiento::stats() {
 void Encadenamiento::print() {
     for (int i = 0; i < m; i++) {
         cout << "[" << i << "]: ";
-        if (table[i].empty()) {
-            cout << "";
-        } else {
-            for (auto l = table[i].begin(); l != table[i].end(); ++l) {
-                if (l != table[i].begin()) {
-                    cout << " -> ";
-                }
-                cout << *l;
-            }
+        for (size_t j = 0; j < table[i].size(); ++j) {
+            if (j > 0) cout << " -> ";
+            cout << "(" << table[i][j].first << ", " << table[i][j].second << ")";
         }
         cout << endl;
     }

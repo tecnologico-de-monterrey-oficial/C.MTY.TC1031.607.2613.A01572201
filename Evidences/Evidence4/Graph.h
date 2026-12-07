@@ -11,6 +11,7 @@
 #include <queue>
 #include <stack>
 #include <climits>
+#include "Heap.h"
 #include "Edge.h"
 using namespace std;
 
@@ -173,17 +174,17 @@ void Graph<T>::Dijkstra(T vertex) {
     vector<int> distances(vertices.size(), INT_MAX);
     distances[index] = 0;
 
-    // Crea una cola de prioridad para almacenar los vértices y sus distancias
-    priority_queue<pair<int, int>, vector<pair<int, int>>, greater<pair<int, int>>> pq;
-    pq.push({0, index});
+    // Crea un min-heap para almacenar los vértices y sus distancias
+    Heap<pair<int, int>, greater<pair<int, int>>> minHeap;
+    minHeap.push({0, index});
 
-    // Mientras la cola de prioridad no esté vacía, continúa explorando
-    while (!pq.empty()) {
-        // Obtiene el vértice con la distancia más corta de la cola de prioridad
-        int currentIndex = pq.top().second;
+    // Mientras el heap no esté vacío, continúa explorando
+    while (!minHeap.empty()) {
+        // Obtiene y extrae el vértice con la distancia más corta del heap
+        pair<int, int> current = minHeap.pop();
         // Obtiene la distancia actual del vértice
-        int currentDistance = pq.top().first;
-        pq.pop();
+        int currentDistance = current.first;
+        int currentIndex = current.second;
 
         // Si la distancia actual es mayor que la distancia almacenada, continúa con el siguiente vértice
         if (currentDistance > distances[currentIndex]) {
@@ -194,12 +195,14 @@ void Graph<T>::Dijkstra(T vertex) {
         for (auto neighbor : adjList[currentIndex]) {
             // Calcula la distancia desde el vértice inicial hasta el vecino a través del vértice actual
             int neighborIndex = findVertex(neighbor.target);
-            int newDistance = currentDistance + neighbor.weight;
+            if (neighborIndex == -1) {
+                continue;
+            }
 
-            // Si la nueva distancia es menor que la distancia almacenada, actualiza la distancia y agrega el vecino a la cola de prioridad
-            if (newDistance < distances[neighborIndex]) {
-                distances[neighborIndex] = newDistance;
-                pq.push({newDistance, neighborIndex});
+            if (currentDistance != INT_MAX && currentDistance + neighbor.weight < distances[neighborIndex]) {
+                // Si la nueva distancia es menor que la distancia almacenada, actualiza la distancia y agrega el vecino al heap
+                distances[neighborIndex] = currentDistance + neighbor.weight;
+                minHeap.push({distances[neighborIndex], neighborIndex});
             }
         }
     }
