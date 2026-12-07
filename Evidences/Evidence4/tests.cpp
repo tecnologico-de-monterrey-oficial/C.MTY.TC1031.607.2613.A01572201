@@ -1,7 +1,7 @@
 #include "Encadenamiento.h"
 #include "Graph.h"
 
-using namespace std;
+/*using namespace std;
 Edge defEdge(string source, string target, int weight, int trainTime, int carTime){
     Edge newEdge;
     newEdge.source = source;
@@ -11,7 +11,7 @@ Edge defEdge(string source, string target, int weight, int trainTime, int carTim
     newEdge.carTime = carTime;
 
     return newEdge;
-}
+}*/
 
 int main(){
     // 1. Creacion del grafo
@@ -25,20 +25,20 @@ int main(){
     grafo.addVertex("G");
     grafo.addVertex("H");
     
-    grafo.addEdge(defEdge("A", "B", 2, 5, 3));
+    /*grafo.addEdge(defEdge("A", "B", 2, 5, 3));
     grafo.addEdge(defEdge("B", "C", 2, 5, 3));
     grafo.addEdge(defEdge("C", "D", 2, 5, 3));
     grafo.addEdge(defEdge("D", "F", 2, 5, 3));
     grafo.addEdge(defEdge("D", "G", 2, 5, 3));
     grafo.addEdge(defEdge("G", "H", 2, 5, 3));
-    grafo.addEdge(defEdge("D", "H", 1, 5, 3));
+    grafo.addEdge(defEdge("D", "H", 1, 5, 3));*/
 
 
 
-    grafo.print();
+    /*grafo.print();
     grafo.DFS("A");
     grafo.BFS("A");
-    grafo.Dijkstra("A");
+    grafo.Dijkstra("A");*/
 
 
     // 2. Hashing
